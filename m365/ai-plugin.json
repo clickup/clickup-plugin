@@ -12,23 +12,23 @@
     },
     {
       "name": "clickup_get_workspace_hierarchy",
-      "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use only when you need the workspace structure — most tools resolve names automatically."
+      "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use to browse the structure or to find a space, folder, or list whose name is unknown. When the name is known, clickup_get_list and clickup_get_folder resolve it to an id directly; task tools take ids only. Each item has private (set on the item) and effective_private (private itself or through a parent); a private folder or list can sit in a public space, so never infer an item's visibility from its space. An item without effective_private has unknown visibility: read it with clickup_get_folder or clickup_get_list. For who it is shared with, use clickup_get_space, clickup_get_folder or clickup_get_list."
     },
     {
       "name": "clickup_create_task",
-      "description": "Create a task in a ClickUp list. Requires name and list_id — always ask the user which list. Supports assignees (user IDs, emails, usernames, or \"me\") and task_type by name."
+      "description": "Create a task in a ClickUp list. Requires name and list_id — ask the user which list unless it is already established, and resolve a list name with clickup_get_list (list_name) before calling. Supports assignees and watchers (user IDs, emails, usernames, or \"me\") and task_type by name. The response has no custom_id, because custom task IDs are assigned shortly after creation: when you need the task's custom ID (e.g. 'DEV-1234' for a PR title, branch name or commit message), call clickup_get_task with the returned task_id first and use its custom_id."
     },
     {
       "name": "clickup_get_task",
-      "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3). Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task."
+      "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3, subtasks_count: 2). A field the task has no value for (due_date, priority, tags, parent and so on) is left out. subtasks_count counts closed subtasks too, so a subtask count needs no include. Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task. URL disambiguation: a bare /t/<id> or /t/<workspace>/<id> ClickUp URL is a task, but in chat thread URLs (/v/cn/<channel_id>/t/<id> or /chat/r/<channel_id>/t/<id>) the trailing id is a chat MESSAGE id — use clickup_get_chat_message_replies for those."
     },
     {
       "name": "clickup_filter_tasks",
-      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range). Multiple values within a filter use OR logic; across filters, AND logic applies. Best for filtering tasks by structured field values. For text/keyword search across all workspace content, use search instead. Results are paginated at 100 tasks per page: the response includes has_more and next_page, and when has_more is true you MUST call again with page set to next_page (repeating until has_more is false) to retrieve every matching task — a single call is not guaranteed to be complete. Assignees must be numeric user IDs — use clickup_resolve_assignees to convert names/emails/\"me\". Date filters use YYYY-MM-DD. For a single task by ID, use clickup_get_task."
+      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies (custom_fields entries also AND together). Best for filtering tasks by structured field values. For text/keyword search across all workspace content, use search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs — discover them with clickup_get_custom_fields. Results are paginated at about 100 tasks per call: the response includes has_more and next_page, and when has_more is true you MUST call again with page set to next_page (repeating until has_more is false) to retrieve every matching task — a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\" directly — no separate lookup is needed. Date filters use YYYY-MM-DD. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock. For a single task by ID, use clickup_get_task."
     },
     {
       "name": "clickup_update_task",
-      "description": "Update task properties. Requires task_id and at least one field to change. Supports assignees (user IDs, emails, usernames, or \"me\"), custom fields as [{id, value}], and task_type by name (or 'none' to reset)."
+      "description": "Update task properties. Requires task_id and at least one field to change. Supports assignees (user IDs, emails, usernames, or \"me\"), custom fields as [{id, value}], task_type by name (or 'none' to reset), parent to nest the task, and watchers: {add, rem} to add or remove watchers."
     },
     {
       "name": "clickup_delete_task",
@@ -36,7 +36,7 @@
     },
     {
       "name": "clickup_move_task",
-      "description": "Move a task to a new home list. Requires task_id and list_id (supports custom IDs). Use clickup_get_list to resolve list names."
+      "description": "Move a root task to a new home list. Requires task_id (regular or custom ID) and a numeric list_id — resolve list names with clickup_get_list (list_name) first. Subtasks cannot be moved; move the parent instead. The task's current status must exist in the destination list; otherwise set a matching status with clickup_update_task before moving."
     },
     {
       "name": "clickup_add_task_to_list",
@@ -48,7 +48,7 @@
     },
     {
       "name": "clickup_get_task_comments",
-      "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id."
+      "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id: pass the date and id of the last comment returned. The date can be passed as returned, text or number."
     },
     {
       "name": "clickup_create_comment",
@@ -64,7 +64,7 @@
     },
     {
       "name": "clickup_get_threaded_comments",
-      "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0."
+      "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0. Returns up to 25 replies, newest first. To get older replies, pass start = the date and start_id = the id of the oldest reply returned; the date can be passed as returned, text or number. A page with fewer than 25 replies is the last one."
     },
     {
       "name": "clickup_attach_task_file",
@@ -72,7 +72,7 @@
     },
     {
       "name": "clickup_request_attachment_upload",
-      "description": "Get short-lived, structured upload details (upload URL, ticket, HTTP method, and multipart field name) to attach a LOCAL file (any size) to a task; follow the returned instructions to upload it with a native HTTP client. For small base64 payloads or web URLs, use attach_task_file instead."
+      "description": "Get short-lived, structured upload details (upload URL, ticket, HTTP method, and multipart field name) to attach a LOCAL file (any size) to a task, or to a chat message or thread reply; follow the returned instructions to upload it with a native HTTP client. Pass exactly one of task_id, channel_id (new message or post) or parent_message_id (thread reply). For chat, upload first, then send the message with clickup_send_chat_message referencing the file as shown in reference_hint. For small base64 payloads or web URLs on a task, use attach_task_file instead."
     },
     {
       "name": "clickup_download_task_attachment",
@@ -96,7 +96,7 @@
     },
     {
       "name": "clickup_get_time_entries",
-      "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries."
+      "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries. With 'any', results come in pages of the newest entries: when next_start_id is returned, call again with start_id set to it until it is absent."
     },
     {
       "name": "clickup_get_task_time_in_status",
@@ -116,7 +116,7 @@
     },
     {
       "name": "clickup_get_list",
-      "description": "Get list details by list_id or list_name. Returns id, name, content, space info, and configured statuses. Use to resolve list names to IDs."
+      "description": "Get list details by list_id or list_name. Returns id, name, content, space info, configured statuses, and who can see the list. Use to resolve list names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space."
     },
     {
       "name": "clickup_update_list",
@@ -124,23 +124,23 @@
     },
     {
       "name": "clickup_create_folder",
-      "description": "Create folder in ClickUp space. Use space_id (preferred) or space_name + folder name. Supports override_statuses for folder-specific statuses. Use clickup_create_list_in_folder to add lists after creation."
+      "description": "Create folder in ClickUp space. Use space_id (preferred) or space_name + folder name. The folder uses its space's statuses; folder-specific statuses can't be set through the API. Use clickup_create_list_in_folder to add lists after creation."
     },
     {
       "name": "clickup_get_folder",
-      "description": "Get folder details by folder_id or folder_name (+ space info). Use to resolve folder names to IDs."
+      "description": "Get folder details by folder_id or folder_name (+ space info), and who can see the folder. Use to resolve folder names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space."
     },
     {
       "name": "clickup_update_folder",
-      "description": "Update a ClickUp folder. Requires folder_id + at least one update field (name/override_statuses). Only specified fields updated. Changes apply to all lists in folder. If you need to get a folder ID from a folder name, use clickup_get_folder first."
+      "description": "Update a ClickUp folder. Requires folder_id + name, the only field that can be updated; folder statuses can't be changed through the API. If you need to get a folder ID from a folder name, use clickup_get_folder first."
     },
     {
       "name": "clickup_add_tag_to_task",
-      "description": "Add existing tag to task. Tag must exist in space. Note: Will fail if tag doesn't exist."
+      "description": "Add existing tag to task. Tag must exist in space. Note: Will fail if tag doesn't exist; create it first with clickup_create_space_tag."
     },
     {
       "name": "clickup_remove_tag_from_task",
-      "description": "Remove tag from task. Only removes tag-task association, tag remains in space."
+      "description": "Remove tag from task. The tag name is matched ignoring case. Only removes tag-task association, tag remains in space."
     },
     {
       "name": "clickup_add_task_dependency",
@@ -168,11 +168,11 @@
     },
     {
       "name": "clickup_find_member_by_name",
-      "description": "Get a member in the ClickUp workspace by name or email. Returns the member object if found, or null if not found."
+      "description": "Find a member of the ClickUp workspace by email, username or display name (case-insensitive). Returns the member in member, or null when nobody matches. When more than one member matches, none is picked: member is null and matches lists them all. AI agents are not workspace members."
     },
     {
       "name": "clickup_resolve_assignees",
-      "description": "Convert names, emails, or \"me\" to numeric ClickUp user IDs. Use when you need IDs for filters (e.g., search, filter_tasks). Most task tools resolve assignees automatically."
+      "description": "Convert \"me\", emails, usernames, display names, user IDs or AI agent names and IDs to numeric ClickUp user IDs. A user ID is checked against the workspace member list only for owners and admins, who see every member; for anyone else it passes through as given. A name shared by more than one user is never guessed: it resolves to null and message lists the candidates. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID. Only needed where a numeric ID is required, such as @mentions in comment or message text. Do not call this before passing assignees, watchers or followers to another tool — those fields resolve the same inputs directly."
     },
     {
       "name": "clickup_get_chat_channels",
@@ -180,15 +180,15 @@
     },
     {
       "name": "clickup_send_chat_message",
-      "description": "Send a message or threaded reply to a chat channel. Provide parent_message_id for threaded replies. Supports markdown and post types."
+      "description": "Send a message or threaded reply to a chat channel, or a direct message to people. Provide parent_message_id for a threaded reply, or user_ids instead of channel_id to message people directly: it opens the direct message with them, or reuses the existing one (more than one id makes a group DM). Supports markdown and post types."
     },
     {
       "name": "clickup_get_chat_channel_messages",
-      "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination."
+      "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination. Channel URLs look like /<ws>/v/cn/<channel_id> or /<ws>/chat/r/<channel_id>. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer)."
     },
     {
       "name": "clickup_get_chat_message_replies",
-      "description": "Get threaded replies for a chat message by message_id. Supports pagination."
+      "description": "Get threaded replies for a chat message by message_id. Supports pagination. Chat thread URLs (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) end in a chat message id — pass it here, not to clickup_get_task. That id is usually the thread root but can be a reply inside the thread; when it might be a reply, call clickup_get_chat_message first and use its parent_message_id as the root. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer)."
     },
     {
       "name": "clickup_create_reminder",
@@ -212,7 +212,7 @@
     },
     {
       "name": "clickup_list_document_pages",
-      "description": "List page names and structure of a document (no content). Use get_document_pages to fetch full page content by page ID."
+      "description": "List page names and structure of a document (no content), and who can see the document. Use get_document_pages to fetch full page content by page ID. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space."
     },
     {
       "name": "clickup_get_document_pages",
@@ -225,14 +225,6 @@
     {
       "name": "clickup_update_document_page",
       "description": "Update a page in a ClickUp document. Use content_edit_mode to control how content is applied: append/prepend merge with the existing page server-side and preserve it exactly — no need to read the page first. The default is 'replace', which overwrites the whole page. If appended content should start on its own line, include a leading newline; if prepended content should end on its own line, include a trailing newline."
-    },
-    {
-      "name": "clickup_merge_document",
-      "description": "Merge one ClickUp document into another. The source document's pages are folded into the target document, then the SOURCE document is permanently DELETED — this is destructive and cannot be undone. `target_doc_id` survives; `source_doc_id` is consumed."
-    },
-    {
-      "name": "clickup_merge_document_page",
-      "description": "Merge one document page into another. The source page's content is appended to the target page and its child pages are reparented under the target, then the SOURCE page is permanently DELETED — this is destructive and cannot be undone. By default the source page is taken from the same document as the target; set source_doc_id to merge a page from a different document in the same workspace."
     }
   ],
   "runtimes": [
@@ -299,9 +291,7 @@
         "clickup_list_document_pages",
         "clickup_get_document_pages",
         "clickup_create_document_page",
-        "clickup_update_document_page",
-        "clickup_merge_document",
-        "clickup_merge_document_page"
+        "clickup_update_document_page"
       ],
       "auth": {
         "type": "OAuthPluginVault",
