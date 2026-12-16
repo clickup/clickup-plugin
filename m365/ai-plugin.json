@@ -11,7 +11,10 @@
       "description": "Search across all workspace content (tasks, docs, dashboards, attachments, whiteboards, chats, forms). Best for keyword/text matching across all content types. For filtering tasks by field values (status, priority, tags, dates), use filter_tasks instead. Supports filtering by assignees, creators, status, location, asset types, and date ranges. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format in your timezone. Results are paginated: the response includes next_cursor whenever more results exist. When next_cursor is present you MUST call search again with that value in the cursor field (repeating until next_cursor is absent) to retrieve every match — a single call is not guaranteed to be complete.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Search Workspace",
+          "body": "Allow Copilot to search workspace in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -20,7 +23,10 @@
       "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use to browse the structure or to find a space, folder, or list whose name is unknown. When the name is known, clickup_get_list and clickup_get_folder resolve it to an id directly; task tools take ids only. Each item has private (set on the item) and effective_private (private itself or through a parent); a private folder or list can sit in a public space, so never infer an item's visibility from its space. An item without effective_private has unknown visibility: read it with clickup_get_folder or clickup_get_list. For who it is shared with, use clickup_get_space, clickup_get_folder or clickup_get_list.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Workspace Hierarchy",
+          "body": "Allow Copilot to read workspace hierarchy in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -40,7 +46,10 @@
       "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3, subtasks_count: 2). A field the task has no value for (due_date, priority, tags, parent and so on) is left out. subtasks_count counts closed subtasks too, so a subtask count needs no include. Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task. URL disambiguation: a bare /t/<id> or /t/<workspace>/<id> ClickUp URL is a task, but in chat thread URLs (/v/cn/<channel_id>/t/<id> or /chat/r/<channel_id>/t/<id>) the trailing id is a chat MESSAGE id — use clickup_get_chat_message_replies for those.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task",
+          "body": "Allow Copilot to read task in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -49,7 +58,10 @@
       "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies. For text/keyword search use clickup_search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs from clickup_get_custom_fields. Results are paginated at about 100 tasks per call: when has_more is true you MUST call again with page set to next_page until has_more is false; a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\". Date filters use YYYY-MM-DD. For a relative date (\"today\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time. For a single task by ID, use clickup_get_task.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Filter Tasks",
+          "body": "Allow Copilot to filter tasks in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -113,7 +125,10 @@
       "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id: pass the date and id of the last comment returned. The date can be passed as returned, text or number.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task Comments",
+          "body": "Allow Copilot to read task comments in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -155,7 +170,10 @@
       "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0. Returns up to 25 replies, newest first. To get older replies, pass start = the date and start_id = the id of the oldest reply returned; the date can be passed as returned, text or number. A page with fewer than 25 replies is the last one.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Threaded Comments",
+          "body": "Allow Copilot to read threaded comments in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -186,7 +204,10 @@
       "description": "Download a ClickUp task attachment (get attachment IDs from clickup_get_task with include: [\"attachments\"]). Returns a short-lived download URL plus attachment metadata. IMPORTANT: the URL is short-lived and, on workspaces with private attachments enabled, single-use — it expires within ~5 minutes. Fetch it immediately and exactly once; do not preview, HEAD-request, retry, or store it. If a download fails or the URL expired, call this tool again for a fresh URL.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Download Task Attachment",
+          "body": "Allow Copilot to download task attachment in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -228,7 +249,10 @@
       "description": "Get the currently running time entry, if any. No parameters needed.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Current Time Entry",
+          "body": "Allow Copilot to read current time entry in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -237,7 +261,10 @@
       "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries. With 'any', results come in pages of the newest entries: when next_start_id is returned, call again with start_id set to it until it is absent.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Time Entries",
+          "body": "Allow Copilot to read time entries in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -246,7 +273,10 @@
       "description": "Get the time a task has spent in each status. Returns the current status with elapsed time and the full status history with time spent in each status. Requires the \"Total time in Status\" ClickApp to be enabled in the workspace.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task Time in Status",
+          "body": "Allow Copilot to read task time in status in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -255,7 +285,10 @@
       "description": "Get the time multiple tasks have spent in each status (bulk operation, up to 100 tasks). Returns a map of task IDs to their status history and current status time data. Requires the \"Total time in Status\" ClickApp to be enabled in the workspace.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Bulk Tasks Time in Status",
+          "body": "Allow Copilot to read bulk tasks time in status in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -286,7 +319,10 @@
       "description": "Get list details by list_id or list_name. Returns id, name, content, space info, configured statuses, and who can see the list. Use to resolve list names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get List",
+          "body": "Allow Copilot to read list in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -317,7 +353,10 @@
       "description": "Get folder details by folder_id or folder_name (+ space info), and who can see the folder. Use to resolve folder names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Folder",
+          "body": "Allow Copilot to read folder in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -414,7 +453,10 @@
       "description": "List all members in the workspace. Most tools resolve assignees automatically — use only when you need the full member list.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Workspace Members",
+          "body": "Allow Copilot to read workspace members in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -423,7 +465,10 @@
       "description": "Find a member of the ClickUp workspace by email, username or display name (case-insensitive). Returns the member in member, or null when nobody matches. When more than one member matches, none is picked: member is null and matches lists them all. AI agents are not workspace members.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Find Member by Name",
+          "body": "Allow Copilot to find member by name in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -432,7 +477,10 @@
       "description": "Convert \"me\", emails, usernames, display names, user IDs or AI agent names and IDs to numeric ClickUp user IDs. A user ID is checked against the workspace member list only for owners and admins, who see every member; for anyone else it passes through as given. A name shared by more than one user is never guessed: it resolves to null and message lists the candidates. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID. Only needed where a numeric ID is required, such as @mentions in comment or message text. Do not call this before passing assignees, watchers or followers to another tool — those fields resolve the same inputs directly.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Resolve Assignees",
+          "body": "Allow Copilot to resolve assignees in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -441,7 +489,10 @@
       "description": "List chat channels in the workspace with pagination support.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Channels",
+          "body": "Allow Copilot to read chat channels in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -461,7 +512,10 @@
       "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination. Channel URLs look like /<ws>/v/cn/<channel_id> or /<ws>/chat/r/<channel_id>. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Channel Messages",
+          "body": "Allow Copilot to read chat channel messages in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -470,7 +524,10 @@
       "description": "Get threaded replies for a chat message by message_id. Supports pagination. Chat thread URLs (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) end in a chat message id — pass it here, not to clickup_get_task. That id is usually the thread root but can be a reply inside the thread; when it might be a reply, call clickup_get_chat_message first and use its parent_message_id as the root. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Message Replies",
+          "body": "Allow Copilot to read chat message replies in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -490,7 +547,10 @@
       "description": "Search and list your reminders. Supports filtering by type, status, completion, and since date. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format (e.g., '2025-01-01') in your timezone. Paginated via cursor.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Search Reminders",
+          "body": "Allow Copilot to search reminders in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -510,7 +570,10 @@
       "description": "Get custom field definitions at any hierarchy level (list, folder, space, or workspace). Returns field IDs, types, and options for dropdowns/labels. Use this to discover available custom fields before setting values on tasks. Multiple scopes can be queried in a single call.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Custom Fields",
+          "body": "Allow Copilot to read custom fields in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -530,7 +593,10 @@
       "description": "List page names and structure of a document (no content), and who can see the document. Use get_document_pages to fetch full page content by page ID. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: List Document Pages",
+          "body": "Allow Copilot to list document pages in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -539,7 +605,10 @@
       "description": "Get the full content of specific pages by page ID. Use list_document_pages first to discover available page IDs.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Document Pages",
+          "body": "Allow Copilot to read document pages in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -581,7 +650,10 @@
       "description": "Get one chat message or thread reply by message_id, with parent_message_id (the thread root; null when the message is itself a root) and has_replies. Set include_reactions=true to include grouped reactions and reactor IDs. Use it when a chat thread URL (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) ends in an id that might be a reply: read parent_message_id, then pass the root id to clickup_get_chat_message_replies. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Message",
+          "body": "Allow Copilot to read chat message in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -590,7 +662,10 @@
       "description": "Get a space by space_id or space_name, and who can see the space. A public space can hold private folders and lists, so the space's privacy says nothing about them: read each one with clickup_get_folder or clickup_get_list. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Space",
+          "body": "Allow Copilot to read space in ClickUp?",
+          "isNonConsequential": true
         }
       }
     },
@@ -599,7 +674,10 @@
       "description": "Get the authenticated user: id, username and email, plus their ClickUp account timezone, week-start day, and the current date and time in that timezone. Call this before computing any relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\") for other tools: your own clock or an assumed timezone can silently land on the wrong day for this user. Date parameters on other tools accept concrete dates only; resolve relative expressions against current_time. Assignee fields accept \"me\" directly, so no lookup is needed to act as the user.",
       "capabilities": {
         "confirmation": {
-          "type": "None"
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get User",
+          "body": "Allow Copilot to read user in ClickUp?",
+          "isNonConsequential": true
         }
       }
     }
