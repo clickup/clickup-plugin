@@ -382,7 +382,7 @@
     },
     {
       "name": "clickup_filter_tasks",
-      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies (custom_fields entries also AND together). Best for filtering tasks by structured field values. For text/keyword search across all workspace content, use search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs — discover them with clickup_get_custom_fields. Results are paginated at about 100 tasks per call: the response includes has_more and next_page, and when has_more is true you MUST call again with page set to next_page (repeating until has_more is false) to retrieve every matching task — a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\" directly — no separate lookup is needed. Date filters use YYYY-MM-DD. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock. For a single task by ID, use clickup_get_task.",
+      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies. For text/keyword search use clickup_search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs from clickup_get_custom_fields. Results are paginated at about 100 tasks per call: when has_more is true you MUST call again with page set to next_page until has_more is false; a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\". Date filters use YYYY-MM-DD. For a relative date (\"today\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time. For a single task by ID, use clickup_get_task.",
       "annotations": {
         "title": "Filter Tasks",
         "readOnlyHint": true,
@@ -2725,6 +2725,136 @@
           "document_id",
           "page_id"
         ]
+      }
+    },
+    {
+      "name": "clickup_create_space_tag",
+      "description": "Create a tag in a space so it can be added to tasks with clickup_add_tag_to_task. Tags belong to a space and are shared by every task in it. If a tag with the same name already exists, nothing is changed and the existing tag is returned with created=false. A previously deleted tag with the same name is restored with its old colors; the response carries the stored colors.",
+      "annotations": {
+        "title": "Create Space Tag",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "space_id": {
+            "type": "string",
+            "description": "ID of the space to create the tag in. Use clickup_get_workspace_hierarchy to find it, or clickup_get_task (space.id) when you only know a task in that space."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the tag. ClickUp stores tag names in lowercase, so matching against existing tags is case-insensitive and the returned tag carries the stored (lowercase) name."
+          },
+          "tag_bg": {
+            "description": "Tag color as #RRGGBB (e.g. \"#FF5733\"). A tag shows one color, so this is also used for tag_fg when tag_fg is omitted. Omit both colors to let ClickUp pick the default.",
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "tag_fg": {
+            "description": "Text color as #RRGGBB. Normally the same as tag_bg; used for tag_bg too when tag_bg is omitted.",
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        },
+        "required": [
+          "space_id",
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "clickup_get_chat_message",
+      "description": "Get one chat message or thread reply by message_id, with parent_message_id (the thread root; null when the message is itself a root) and has_replies. Set include_reactions=true to include grouped reactions and reactor IDs. Use it when a chat thread URL (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) ends in an id that might be a reply: read parent_message_id, then pass the root id to clickup_get_chat_message_replies. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link.",
+      "annotations": {
+        "title": "Get Chat Message",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "ID of the chat message or reply to read."
+          },
+          "include_reactions": {
+            "description": "When true, include reactions (count, user IDs, and reacted_by_me per emoji shortcode) for this message. Costs one extra upstream call. Default false.",
+            "type": "boolean"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        },
+        "required": [
+          "message_id"
+        ]
+      }
+    },
+    {
+      "name": "clickup_get_space",
+      "description": "Get a space by space_id or space_name, and who can see the space. A public space can hold private folders and lists, so the space's privacy says nothing about them: read each one with clickup_get_folder or clickup_get_list. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "annotations": {
+        "title": "Get Space",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "space_id": {
+            "description": "ID of the space to retrieve.",
+            "type": "string"
+          },
+          "space_name": {
+            "description": "Name of the space to retrieve. Use when space_id is not available.",
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
+      }
+    },
+    {
+      "name": "clickup_get_user",
+      "description": "Get the authenticated user: id, username and email, plus their ClickUp account timezone, week-start day, and the current date and time in that timezone. Call this before computing any relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\") for other tools: your own clock or an assumed timezone can silently land on the wrong day for this user. Date parameters on other tools accept concrete dates only; resolve relative expressions against current_time. Assignee fields accept \"me\" directly, so no lookup is needed to act as the user.",
+      "annotations": {
+        "title": "Get User",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
       }
     }
   ]
