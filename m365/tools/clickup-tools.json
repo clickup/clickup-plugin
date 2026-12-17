@@ -4,11 +4,11 @@
       "name": "clickup_search",
       "description": "Search across all workspace content (tasks, docs, dashboards, attachments, whiteboards, chats, forms). Best for keyword/text matching across all content types. For filtering tasks by field values (status, priority, tags, dates), use filter_tasks instead. Supports filtering by assignees, creators, status, location, asset types, and date ranges. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format in your timezone. Results are paginated: the response includes next_cursor whenever more results exist. When next_cursor is present you MUST call search again with that value in the cursor field (repeating until next_cursor is absent) to retrieve every match — a single call is not guaranteed to be complete.",
       "annotations": {
+        "title": "Search Workspace",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Search Workspace"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -53,14 +53,14 @@
             "type": "object",
             "properties": {
               "assignees": {
-                "description": "Numeric user IDs. Use clickup_resolve_assignees to convert names/emails/\"me\".",
+                "description": "Assignees: \"me\", emails, usernames, user IDs, or AI agent names or IDs, resolved automatically with no separate lookup. A name that fits more than one user fails the call; use an email or user ID. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID.",
                 "type": "array",
                 "items": {
                   "type": "string"
                 }
               },
               "creators": {
-                "description": "Numeric user IDs. Use clickup_resolve_assignees to convert names/emails/\"me\".",
+                "description": "Creators: \"me\", emails, usernames, user IDs, or AI agent names or IDs, resolved automatically with no separate lookup. A name that fits more than one user fails the call; use an email or user ID. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID.",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -125,22 +125,22 @@
                 }
               },
               "created_date_from": {
-                "description": "Filter items created on or after this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-01-01\" or \"2025-01-01 09:00\")",
+                "description": "Filter items created on or after this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-01-01\" or \"2025-01-01 09:00\"). For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
               },
               "created_date_to": {
-                "description": "Filter items created on or before this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-12-31\" or \"2025-12-31 23:59\")",
+                "description": "Filter items created on or before this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-12-31\" or \"2025-12-31 23:59\"). A date alone includes that whole day. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
               },
               "due_date_from": {
-                "description": "Filter items with due date on or after this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-01-01\" or \"2025-01-01 09:00\")",
+                "description": "Filter items with due date on or after this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-01-01\" or \"2025-01-01 09:00\"). For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
               },
               "due_date_to": {
-                "description": "Filter items with due date on or before this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-12-31\" or \"2025-12-31 23:59\")",
+                "description": "Filter items with due date on or before this date. Format: YYYY-MM-DD or YYYY-MM-DD HH:MM (e.g., \"2025-12-31\" or \"2025-12-31 23:59\"). A date alone includes that whole day. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
               }
@@ -153,20 +153,24 @@
           "cursor": {
             "description": "Pagination cursor from previous response. Use to fetch next page of results",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
-        },
-        "description": "Input parameters for searching ClickUp workspace content"
+        }
       }
     },
     {
       "name": "clickup_get_workspace_hierarchy",
-      "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use only when you need the workspace structure — most tools resolve names automatically.",
+      "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use to browse the structure or to find a space, folder, or list whose name is unknown. When the name is known, clickup_get_list and clickup_get_folder resolve it to an id directly; task tools take ids only. Each item has private (set on the item) and effective_private (private itself or through a parent); a private folder or list can sit in a public space, so never infer an item's visibility from its space. An item without effective_private has unknown visibility: read it with clickup_get_folder or clickup_get_list. For who it is shared with, use clickup_get_space, clickup_get_folder or clickup_get_list.",
       "annotations": {
+        "title": "Get Workspace Hierarchy",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Workspace Hierarchy"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -197,19 +201,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
     },
     {
       "name": "clickup_create_task",
-      "description": "Create a task in a ClickUp list. Requires name and list_id — always ask the user which list. Supports assignees (user IDs, emails, usernames, or \"me\") and task_type by name.",
+      "description": "Create a task in a ClickUp list. Requires name and list_id — ask the user which list unless it is already established, and resolve a list name with clickup_get_list (list_name) before calling. Supports assignees and watchers (user IDs, emails, usernames, or \"me\") and task_type by name. The response has no custom_id, because custom task IDs are assigned shortly after creation: when you need the task's custom ID (e.g. 'DEV-1234' for a PR title, branch name or commit message), call clickup_get_task with the returned task_id first and use its custom_id.",
       "annotations": {
+        "title": "Create Task",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -221,7 +230,7 @@
           },
           "list_id": {
             "type": "string",
-            "description": "List ID. Use clickup_get_list to resolve names."
+            "description": "Numeric list ID. Reuse an id already in context; otherwise resolve the list name with clickup_get_list (list_name)."
           },
           "markdown_description": {
             "type": "string",
@@ -243,12 +252,12 @@
           "due_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$",
-            "description": "Due date in YYYY-MM-DD or YYYY-MM-DD HH:MM format"
+            "description": "Due date in YYYY-MM-DD or YYYY-MM-DD HH:MM format. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "start_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$",
-            "description": "Start date in YYYY-MM-DD or YYYY-MM-DD HH:MM format"
+            "description": "Start date in YYYY-MM-DD or YYYY-MM-DD HH:MM format. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "parent": {
             "type": "string",
@@ -259,7 +268,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Tag names (must already exist in the space)."
+            "description": "Tag names. A tag that does not exist in the space yet is created (lowercase)."
           },
           "custom_fields": {
             "type": "array",
@@ -284,14 +293,21 @@
           },
           "check_required_custom_fields": {
             "type": "boolean",
-            "description": "Flag to check if all required custom fields are set before saving the task."
+            "description": "On plans with required Custom Fields, when true, the task is not created if a required custom field of the list (for the task's type) that you can set has no value, and the error names the missing fields. Off by default: a task is then created with its required custom fields empty."
           },
           "assignees": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Array of assignee user IDs. Use clickup_resolve_assignees to convert emails, usernames, or \"me\" to user IDs if needed."
+            "description": "Assignees: \"me\", emails, usernames, user IDs, or AI agent names or IDs, resolved automatically. Fails, writing nothing, if a name or email does not resolve or a name fits more than one user; then use an email or user ID. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID."
+          },
+          "watchers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Users to add as watchers: user IDs, emails, usernames, or \"me\". Each needs access to the list. The creator and assignees are added automatically."
           },
           "time_estimate": {
             "type": "string",
@@ -300,6 +316,11 @@
           "task_type": {
             "type": "string",
             "description": "Name of the task type (e.g., 'Bug', 'Feature', 'Milestone'). The type must exist in the workspace. If not specified, the default task type will be used."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -310,13 +331,13 @@
     },
     {
       "name": "clickup_get_task",
-      "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3). Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task.",
+      "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3, subtasks_count: 2). A field the task has no value for (due_date, priority, tags, parent and so on) is left out. subtasks_count counts closed subtasks too, so a subtask count needs no include. Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task. URL disambiguation: a bare /t/<id> or /t/<workspace>/<id> ClickUp URL is a task, but in chat thread URLs (/v/cn/<channel_id>/t/<id> or /chat/r/<channel_id>/t/<id>) the trailing id is a chat MESSAGE id — use clickup_get_chat_message_replies for those.",
       "annotations": {
+        "title": "Get Task",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -336,16 +357,22 @@
                 "custom_fields",
                 "dependencies",
                 "description",
+                "git_links",
                 "linked_tasks",
                 "subtasks",
                 "watchers"
               ]
             },
-            "description": "Sections to return in full. Without this, large sections appear as counts (e.g. custom_fields_count: 3). Available: attachments (metadata only — id, title, extension, mimetype, size, date, source; use clickup_download_task_attachment to get a download URL), checklists (items + completion), custom_fields (field values), dependencies (blocking/waiting-on relationships), description (full text — summary truncates at 10k chars), linked_tasks (linked task IDs), subtasks (triggers subtask fetch from API), watchers (watching users)."
+            "description": "Sections to return in full. Without this, large sections appear as counts (e.g. custom_fields_count: 3). Available: attachments (metadata only — id, title, extension, mimetype, size, date, source; use clickup_download_task_attachment to get a download URL), checklists (items + completion), custom_fields (fields that have a value, as {id, name, type, value}; dropdown values are resolved to option id and name, label values to id and label; a checkbox missing from the list is unchecked; text values with links also carry value_richtext; use clickup_get_custom_fields for unset fields and option lists), dependencies (blocking/waiting-on relationships), description (full text — summary truncates at 10k chars), git_links (GitHub pull requests linked to the task — title, state, author, branches, URL), linked_tasks (linked task IDs), subtasks (a summary of each subtask; the default subtasks_count already counts them, closed ones included), watchers (watching users)."
           },
           "expand_statuses": {
             "type": "boolean",
             "description": "When true, returns the full set of statuses configured on the task's list (including any inherited from the parent folder or space) under `available_statuses`. Use to discover which status values can be assigned via update_task. Off by default to keep responses lean."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -355,7 +382,7 @@
     },
     {
       "name": "clickup_filter_tasks",
-      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range). Multiple values within a filter use OR logic; across filters, AND logic applies. Best for filtering tasks by structured field values. For text/keyword search across all workspace content, use search instead. Results are paginated at 100 tasks per page: the response includes has_more and next_page, and when has_more is true you MUST call again with page set to next_page (repeating until has_more is false) to retrieve every matching task — a single call is not guaranteed to be complete. Assignees must be numeric user IDs — use clickup_resolve_assignees to convert names/emails/\"me\". Date filters use YYYY-MM-DD. For a single task by ID, use clickup_get_task.",
+      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies. For text/keyword search use clickup_search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs from clickup_get_custom_fields. Results are paginated at about 100 tasks per call: when has_more is true you MUST call again with page set to next_page until has_more is false; a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\". Date filters use YYYY-MM-DD. For a relative date (\"today\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time. For a single task by ID, use clickup_get_task.",
       "annotations": {
         "title": "Filter Tasks",
         "readOnlyHint": true,
@@ -367,74 +394,97 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "view_id": {
+            "description": "Saved view ID, from a view URL such as .../v/l/<view_id> (.../v/li/<id> is a list). Returns the tasks the view shows, its saved filters applied. Combine only with page and fields.",
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "description": "Task fields to return besides id, name and url. Omit for all.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "custom_id",
+                "status",
+                "priority",
+                "assignees",
+                "tags",
+                "due_date",
+                "date_updated",
+                "date_closed",
+                "list"
+              ]
+            }
+          },
           "tags": {
-            "description": "Filter by tag names. Multiple tags use OR logic (matches tasks with ANY of the specified tags).",
+            "description": "Filter by tag names.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "list_ids": {
-            "description": "Filter by List IDs. Multiple IDs use OR logic (matches tasks in ANY of the specified lists).",
+            "description": "Filter by List IDs.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "folder_ids": {
-            "description": "Filter by Folder IDs. Multiple IDs use OR logic (matches tasks in ANY of the specified folders).",
+            "description": "Filter by Folder IDs.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "space_ids": {
-            "description": "Filter by Space IDs. Multiple IDs use OR logic (matches tasks in ANY of the specified spaces).",
+            "description": "Filter by Space IDs.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "statuses": {
-            "description": "Filter by task status names. Multiple statuses use OR logic (matches tasks with ANY of the specified statuses).",
+            "description": "Filter by task status names.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "assignees": {
-            "description": "Filter by assignee user IDs. Multiple IDs use OR logic. Use clickup_resolve_assignees to convert names/emails/\"me\" first.",
+            "description": "Filter by assignee. Accepts \"me\", emails, usernames, user IDs, or AI agent names or IDs, resolved automatically. A name that fits more than one user fails the call; use an email or user ID. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "include_closed": {
-            "description": "Include closed tasks in results",
+            "description": "Include closed tasks in results. Defaults to true when date_closed_from or date_closed_to is set; pass false to leave them out.",
             "type": "boolean"
           },
           "due_date_from": {
-            "description": "Filter tasks with due date on or after. Format: YYYY-MM-DD",
+            "description": "Due date on or after (YYYY-MM-DD).",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
           "due_date_to": {
-            "description": "Filter tasks with due date on or before. Format: YYYY-MM-DD",
+            "description": "Due date on or before (YYYY-MM-DD or YYYY-MM-DD HH:MM). A date alone includes that whole day.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
           "date_closed_from": {
-            "description": "Filter tasks completed on or after. Format: YYYY-MM-DD",
+            "description": "Completed on or after (YYYY-MM-DD). Includes closed tasks unless include_closed is false.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
           "date_closed_to": {
-            "description": "Filter tasks completed on or before. Format: YYYY-MM-DD",
+            "description": "Completed on or before (YYYY-MM-DD or YYYY-MM-DD HH:MM). A date alone includes that whole day. Includes closed tasks unless include_closed is false.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
           "order_by": {
-            "description": "Sort results by field",
+            "description": "Sort results by field. Default direction is descending — newest first for created/updated. Set reverse: true for ascending (oldest first).",
             "type": "string",
             "enum": [
               "id",
@@ -444,30 +494,77 @@
             ]
           },
           "reverse": {
-            "description": "Reverse sort order",
+            "description": "Sort ascending (oldest first) instead of the default descending (newest first). Leave unset/false to get the most recently created/updated tasks first.",
             "type": "boolean"
           },
           "page": {
-            "description": "0-indexed page number. Each page returns up to 100 tasks. When a response has has_more=true, request the next page using its next_page value, and keep going until has_more=false to retrieve every matching task.",
+            "description": "0-indexed page number. Each call returns about 100 tasks. When a response has has_more=true, request the next page using its next_page value, and keep going until has_more=false to retrieve every matching task.",
             "type": "number"
           },
           "subtasks": {
             "default": true,
             "description": "Include subtasks in results (default: true)",
             "type": "boolean"
+          },
+          "custom_fields": {
+            "description": "Filter by custom field values. Entries combine with AND (and with all other filters).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_id": {
+                  "type": "string",
+                  "description": "Custom field ID. Discover fields with clickup_get_custom_fields — one unrecognized field_id makes the API silently drop ALL custom field filters in the call and return unfiltered results. Formula, location, button, votes, signature, rollup, progress, and app fields cannot be filtered at all (any operator errors)."
+                },
+                "operator": {
+                  "type": "string",
+                  "enum": [
+                    "=",
+                    "==",
+                    "<",
+                    "<=",
+                    ">",
+                    ">=",
+                    "!=",
+                    "!==",
+                    "IS NULL",
+                    "IS NOT NULL",
+                    "RANGE",
+                    "ANY",
+                    "ALL",
+                    "NOT ANY",
+                    "NOT ALL"
+                  ],
+                  "description": "On text fields '=' means contains and '==' exact match; on single-value non-text fields (number, money, date, rating, checkbox, dropdown) use '=' or '!=' (exact) — '==' and '!==' only work on text fields. <, <=, >, >=, RANGE order numbers/dates. Multi-value fields (labels, people, relationships) require ANY/ALL/NOT ANY/NOT ALL, with a non-empty JSON array value. IS NULL/IS NOT NULL match unset/set fields."
+                },
+                "value": {
+                  "description": "Filter value as a string. Omit for IS NULL/IS NOT NULL. Formats: text as-is; dropdown: option UUID, or the option's orderindex when the field's type_config.options is present (those legacy dropdowns store numeric values); number/money/rating: '42'; date: YYYY-MM-DD or YYYY-MM-DD HH:MM (auto-converted to a timestamp for <, <=, >, >=, RANGE; date-only values resolve to 00:00 in your timezone); RANGE: JSON array of two numbers/dates (e.g. '[1, 5]'); ANY/ALL/NOT ANY/NOT ALL: JSON array — labels: option UUIDs, people: numeric user IDs, task/list relationships: task IDs (e.g. '[\"uuid1\",\"uuid2\"]'). For = or != on Date fields pass a millisecond epoch; date strings auto-convert only for the ordering operators.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field_id",
+                "operator"
+              ]
+            }
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
     },
     {
       "name": "clickup_update_task",
-      "description": "Update task properties. Requires task_id and at least one field to change. Supports assignees (user IDs, emails, usernames, or \"me\"), custom fields as [{id, value}], and task_type by name (or 'none' to reset).",
+      "description": "Update task properties. Requires task_id and at least one field to change. Supports assignees (user IDs, emails, usernames, or \"me\"), custom fields as [{id, value}], task_type by name (or 'none' to reset), parent to nest the task, and watchers: {add, rem} to add or remove watchers.",
       "annotations": {
+        "title": "Update Task",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -489,6 +586,7 @@
             "description": "New status (must be valid for the task's list)."
           },
           "priority": {
+            "description": "Set priority, or 'none' to clear. Omit to leave unchanged.",
             "type": "string",
             "enum": [
               "urgent",
@@ -496,16 +594,15 @@
               "normal",
               "low",
               "none"
-            ],
-            "description": "Set priority, or 'none' to clear. Omit to leave unchanged."
+            ]
           },
           "due_date": {
             "type": "string",
-            "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM format. Pass 'none' to clear. Omit to leave unchanged."
+            "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM format. Pass 'none' (any letter case) to clear. Omit to leave unchanged. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "start_date": {
             "type": "string",
-            "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM format. Pass 'none' to clear. Omit to leave unchanged."
+            "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM format. Pass 'none' (any letter case) to clear. Omit to leave unchanged. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "time_estimate": {
             "type": "string",
@@ -530,18 +627,45 @@
                 "value"
               ]
             },
-            "description": "Array of custom field values to set on the task. Each object must have an 'id' and 'value' property."
+            "description": "Array of custom field values to set on the task. Each object must have an 'id' and 'value' property. An empty string value clears that field's value."
           },
           "assignees": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Array of assignee user IDs. Use clickup_resolve_assignees to convert emails, usernames, or \"me\" to user IDs if needed."
+            "description": "Assignees: \"me\", emails, usernames, user IDs, or AI agent names or IDs, resolved automatically. Fails, writing nothing, if a name or email does not resolve or a name fits more than one user; then use an email or user ID. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID."
+          },
+          "watchers": {
+            "type": "object",
+            "properties": {
+              "add": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rem": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Users to add to or remove from the task watchers: user IDs, emails, usernames, or \"me\". Each added watcher needs access to the task. Read the current watchers with clickup_get_task include [\"watchers\"]."
           },
           "task_type": {
             "type": "string",
-            "description": "To change the task type, pass the type name as a string (e.g., 'Bug', 'Feature', 'Milestone'). The type must exist in the workspace. To revert to the default 'Task' type, pass 'none'. Omit entirely to leave unchanged."
+            "description": "To change the task type, pass the type name as a string (e.g., 'Bug', 'Feature', 'Milestone'). The type must exist in the workspace. To revert to the default 'Task' type, pass lowercase 'none'. Omit entirely to leave unchanged."
+          },
+          "parent": {
+            "type": "string",
+            "description": "Parent task ID (supports custom IDs). The task moves into the parent's list and stops being private, since subtasks cannot be private. A subtask cannot be made a top-level task through this tool. Omit to leave unchanged."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -553,11 +677,11 @@
       "name": "clickup_delete_task",
       "description": "Delete a task by task_id (supports custom IDs like 'DEV-1234'). Always confirm the task_id with the user before deleting.",
       "annotations": {
+        "title": "Delete Task",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Delete Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -566,6 +690,11 @@
           "task_id": {
             "type": "string",
             "description": "Task ID to delete (supports custom IDs like 'DEV-1234')"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -575,13 +704,13 @@
     },
     {
       "name": "clickup_move_task",
-      "description": "Move a task to a new home list. Requires task_id and list_id (supports custom IDs). Use clickup_get_list to resolve list names.",
+      "description": "Move a root task to a new home list. Requires task_id (regular or custom ID) and a numeric list_id — resolve list names with clickup_get_list (list_name) first. Subtasks cannot be moved; move the parent instead. The task's current status must exist in the destination list; otherwise set a matching status with clickup_update_task before moving.",
       "annotations": {
+        "title": "Move Task",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Move Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -593,7 +722,12 @@
           },
           "list_id": {
             "type": "string",
-            "description": "ID of the destination list to move the task into. Use clickup_get_list to find the list ID from a list name if needed."
+            "description": "Numeric ID of the destination list. Resolve a list name with clickup_get_list (list_name) first."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -606,11 +740,11 @@
       "name": "clickup_add_task_to_list",
       "description": "Add a task to an additional list (keeps current home list). Requires the Tasks in Multiple Lists ClickApp to be enabled.",
       "annotations": {
+        "title": "Add Task to List",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Add Task to List"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -622,7 +756,12 @@
           },
           "list_id": {
             "type": "string",
-            "description": "ID of the additional list to add the task to. The task remains in its original list. Use clickup_get_list to find the list ID from a list name if needed."
+            "description": "Numeric ID of the additional list to add the task to. The task remains in its original list. Resolve a list name with clickup_get_list (list_name) first."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -635,11 +774,11 @@
       "name": "clickup_remove_task_from_list",
       "description": "Remove a task from an additional list (cannot remove from home list). Requires the Tasks in Multiple Lists ClickApp to be enabled.",
       "annotations": {
+        "title": "Remove Task from List",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Remove Task from List"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -651,7 +790,12 @@
           },
           "list_id": {
             "type": "string",
-            "description": "ID of the additional list to remove the task from. Use clickup_get_list to find the list ID from a list name if needed."
+            "description": "Numeric ID of the additional list to remove the task from. Resolve a list name with clickup_get_list (list_name) first."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -662,13 +806,13 @@
     },
     {
       "name": "clickup_get_task_comments",
-      "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id.",
+      "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id: pass the date and id of the last comment returned. The date can be passed as returned, text or number.",
       "annotations": {
+        "title": "Get Task Comments",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Task Comments"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -679,12 +823,20 @@
             "description": "Task ID (supports custom IDs like 'DEV-1234')"
           },
           "start": {
-            "type": "number",
-            "description": "Timestamp (in milliseconds) to start retrieving comments from. Used for pagination."
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Timestamp (in milliseconds) to start retrieving comments from, as a number or as the date text returned on a comment. Used for pagination."
           },
           "start_id": {
             "type": "string",
             "description": "Comment ID to start from. Used together with start for pagination."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -696,11 +848,11 @@
       "name": "clickup_create_comment",
       "description": "Create a comment or threaded reply on a task, list, or view. Supports Markdown (headings, bold, code blocks, tables). Use entity_type + entity_id for the target entity. Provide reply_to_id for a threaded reply.",
       "annotations": {
+        "title": "Create Comment",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Comment"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -722,7 +874,8 @@
           },
           "comment_text": {
             "type": "string",
-            "description": "Comment content. Supports Markdown formatting."
+            "maxLength": 40000,
+            "description": "Comment content. Supports Markdown formatting. To @mention a user, write a markdown link [@Name](#user_mention#user_id) inline, e.g. 'Hey [@Jane](#user_mention#81344), please review' — user_id MUST be a numeric ClickUp user id from clickup_resolve_assignees (the display name is resolved server-side). A GitHub pull request URL written bare or as [url](url) shows as a live pull request chip; [title](url) stays a titled link. External image URLs are not shown as images; send the URL as a plain link."
           },
           "reply_to_id": {
             "type": "string",
@@ -733,8 +886,16 @@
             "description": "Whether to notify all assignees. Default is false."
           },
           "assignee": {
-            "type": "number",
-            "description": "User ID to assign the comment to. Use clickup_resolve_assignees to convert email, username, or \"me\" to user ID if needed."
+            "description": "User to assign the comment to: user ID, email, username, or \"me\" (resolved automatically).",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -746,11 +907,11 @@
       "name": "clickup_update_comment",
       "description": "Edit an existing comment in place by comment_id. Replaces the comment text (supports Markdown), and can mark it resolved or reassign it. Use clickup_get_task_comments or clickup_get_threaded_comments to find the comment ID.",
       "annotations": {
+        "title": "Update Comment",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update Comment"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -763,15 +924,24 @@
           },
           "comment_text": {
             "type": "string",
-            "description": "New comment content that replaces the existing text. Supports Markdown formatting."
+            "maxLength": 40000,
+            "description": "New comment content that replaces the existing text. Cannot be empty or whitespace-only. Supports Markdown formatting. To @mention a user, write [@Name](#user_mention#user_id) inline — user_id MUST be a numeric ClickUp user id from clickup_resolve_assignees. A GitHub pull request URL written bare or as [url](url) shows as a live pull request chip; [title](url) stays a titled link. External image URLs are not shown as images; send the URL as a plain link."
           },
           "resolved": {
             "type": "boolean",
             "description": "Mark the comment as resolved (true) or unresolved (false)."
           },
           "assignee": {
-            "type": "number",
-            "description": "User ID to assign the comment to. Use clickup_resolve_assignees to convert email, username, or \"me\" to user ID if needed."
+            "description": "User to assign the comment to: user ID, email, username, or \"me\" (resolved automatically).",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -783,11 +953,11 @@
       "name": "clickup_delete_comment",
       "description": "Delete a comment by comment_id. This cannot be undone. Use clickup_get_task_comments or clickup_get_threaded_comments to find the comment ID.",
       "annotations": {
+        "title": "Delete Comment",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Delete Comment"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -797,6 +967,11 @@
             "type": "string",
             "minLength": 1,
             "description": "ID of the comment to delete. Use clickup_get_task_comments or clickup_get_threaded_comments to find the comment ID."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -806,13 +981,13 @@
     },
     {
       "name": "clickup_get_threaded_comments",
-      "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0.",
+      "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0. Returns up to 25 replies, newest first. To get older replies, pass start = the date and start_id = the id of the oldest reply returned; the date can be passed as returned, text or number. A page with fewer than 25 replies is the last one.",
       "annotations": {
+        "title": "Get Threaded Comments",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Threaded Comments"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -821,6 +996,22 @@
           "comment_id": {
             "type": "string",
             "description": "ID of the parent comment to get threaded replies for."
+          },
+          "start": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Timestamp (in milliseconds) to start retrieving replies from, as a number or as the date text returned on a comment. Used for pagination."
+          },
+          "start_id": {
+            "type": "string",
+            "description": "Reply ID to start from. Used together with start for pagination."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -832,11 +1023,11 @@
       "name": "clickup_attach_task_file",
       "description": "Attach file to task. Requires task_id. File sources: 1) base64 + filename (small files under ~200KB only), 2) URL (http/https). For files on the local machine, use request_attachment_upload instead.",
       "annotations": {
+        "title": "Attach Task File",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false,
-        "title": "Attach Task File"
+        "openWorldHint": true
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -861,6 +1052,11 @@
           "auth_header": {
             "type": "string",
             "description": "Authorization header to use when downloading from the web URL."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -870,13 +1066,13 @@
     },
     {
       "name": "clickup_request_attachment_upload",
-      "description": "Get short-lived, structured upload details (upload URL, ticket, HTTP method, and multipart field name) to attach a LOCAL file (any size) to a task; follow the returned instructions to upload it with a native HTTP client. For small base64 payloads or web URLs, use attach_task_file instead.",
+      "description": "Get short-lived, structured upload details (upload URL, ticket, HTTP method, and multipart field name) to attach a LOCAL file (any size) to a task, or to a chat message or thread reply; follow the returned instructions to upload it with a native HTTP client. Pass exactly one of task_id, channel_id (new message or post) or parent_message_id (thread reply). For chat, upload first, then send the message with clickup_send_chat_message referencing the file as shown in reference_hint. For small base64 payloads or web URLs on a task, use attach_task_file instead.",
       "annotations": {
+        "title": "Request Attachment Upload",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false,
-        "title": "Request Attachment Upload"
+        "openWorldHint": true
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -884,27 +1080,37 @@
         "properties": {
           "task_id": {
             "type": "string",
-            "description": "Task ID (supports custom IDs like 'DEV-1234')"
+            "description": "Task to attach the file to (supports custom IDs like 'DEV-1234'). Provide exactly one of task_id, channel_id or parent_message_id."
+          },
+          "channel_id": {
+            "type": "string",
+            "description": "Chat channel (or DM) whose next message or post will reference the file. Provide exactly one of task_id, channel_id or parent_message_id."
+          },
+          "parent_message_id": {
+            "type": "string",
+            "description": "Chat message whose thread the next reply referencing the file goes in. Provide exactly one of task_id, channel_id or parent_message_id."
           },
           "file_name": {
             "type": "string",
             "description": "Optional file name override (include the extension). Defaults to the local file's own name."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
-        },
-        "required": [
-          "task_id"
-        ]
+        }
       }
     },
     {
       "name": "clickup_download_task_attachment",
       "description": "Download a ClickUp task attachment (get attachment IDs from clickup_get_task with include: [\"attachments\"]). Returns a short-lived download URL plus attachment metadata. IMPORTANT: the URL is short-lived and, on workspaces with private attachments enabled, single-use — it expires within ~5 minutes. Fetch it immediately and exactly once; do not preview, HEAD-request, retry, or store it. If a download fails or the URL expired, call this tool again for a fresh URL.",
       "annotations": {
+        "title": "Download Task Attachment",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Download Task Attachment"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -917,6 +1123,11 @@
           "attachment_id": {
             "type": "string",
             "description": "Attachment ID. List a task's attachments with clickup_get_task using include: [\"attachments\"]."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -929,11 +1140,11 @@
       "name": "clickup_start_time_tracking",
       "description": "Start time tracking on a task. Supports description, billable status, and tags. Only one timer can be running at a time. For best results, omit extra parameters unless specifically needed.",
       "annotations": {
+        "title": "Start Time Tracking",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Start Time Tracking"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -957,6 +1168,11 @@
               "type": "string"
             },
             "description": "Array of tag names to assign to the time entry."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -968,11 +1184,11 @@
       "name": "clickup_stop_time_tracking",
       "description": "Stop the currently running time tracker. Supports description and tags. Returns the completed time entry details.",
       "annotations": {
+        "title": "Stop Time Tracking",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Stop Time Tracking"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -988,6 +1204,15 @@
               "type": "string"
             },
             "description": "Array of tag names to assign to the time entry."
+          },
+          "time_entry_id": {
+            "type": "string",
+            "description": "Stop only this time entry: the call fails, stopping nothing, when another timer is running."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
@@ -996,11 +1221,11 @@
       "name": "clickup_add_time_entry",
       "description": "Add a manual time entry to a task. You can provide either (start + duration) OR (start + end). The tool will calculate missing values. Requires task_id, start time, and either duration or end time. Supports description, billable flag, and tags.",
       "annotations": {
+        "title": "Add Time Entry",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Add Time Entry"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1013,16 +1238,16 @@
           "start": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
-            "description": "Start time in YYYY-MM-DD HH:MM format (e.g., '2025-01-15 09:30'). Time is required for time tracking entries."
+            "description": "Start time in YYYY-MM-DD HH:MM format (e.g., '2025-01-15 09:30'). Time is required for time tracking entries. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "duration": {
             "type": "string",
-            "description": "Duration of the time entry. Format as 'Xh Ym' (e.g., '1h 30m') or just minutes (e.g., '90m'). Either duration or end_time is required."
+            "description": "Duration of the time entry, in hours and/or minutes: '1.5h', '.5h', '90m', '1h 30m', '1h30m' or '1 hour 30 minutes'. Units are h, hr, hrs, hour, hours and m, min, mins, minute, minutes. A whole number with no unit, such as '45', means minutes. Any other format is rejected, as is a duration under 1 second. Either duration or end_time is required."
           },
           "end_time": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
-            "description": "End time in YYYY-MM-DD HH:MM format (e.g., '2025-01-15 11:00'). Time is required for time tracking entries."
+            "description": "End time in YYYY-MM-DD HH:MM format (e.g., '2025-01-15 11:00'). Time is required for time tracking entries. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "description": {
             "type": "string",
@@ -1038,6 +1263,11 @@
               "type": "string"
             },
             "description": "Array of tag names to assign to the time entry."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1050,27 +1280,33 @@
       "name": "clickup_get_current_time_entry",
       "description": "Get the currently running time entry, if any. No parameters needed.",
       "annotations": {
+        "title": "Get Current Time Entry",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Current Time Entry"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {}
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
       }
     },
     {
       "name": "clickup_get_time_entries",
-      "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries.",
+      "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries. With 'any', results come in pages of the newest entries: when next_start_id is returned, call again with start_id set to it until it is absent.",
       "annotations": {
+        "title": "Get Time Entries",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Time Entries"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1083,12 +1319,12 @@
           "start_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$",
-            "description": "Start date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format"
+            "description": "Start date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "end_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$",
-            "description": "End date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format"
+            "description": "End date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format. A date alone includes that whole day. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
           },
           "assignee": {
             "type": "array",
@@ -1100,6 +1336,16 @@
           "is_billable": {
             "type": "boolean",
             "description": "Filter by billable status. Set to true for only billable entries, false for non-billable. Omit to get all entries."
+          },
+          "start_id": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Continue a previous call: pass its next_start_id, with the same other filters, to get the entries older than that page."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
@@ -1121,6 +1367,11 @@
           "task_id": {
             "type": "string",
             "description": "ID of task. Works with both regular task IDs and custom IDs (like 'DEV-1234'). Use clickup_search to find task ID by name if needed."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1150,6 +1401,11 @@
               "type": "string"
             },
             "description": "Array of task IDs to get time in status for (1-100 tasks). Works with both regular task IDs and custom IDs (like 'DEV-1234')."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1161,11 +1417,11 @@
       "name": "clickup_create_list",
       "description": "Create a list in a ClickUp space. Requires name and space_name or space_id. For lists in folders, use clickup_create_list_in_folder.",
       "annotations": {
+        "title": "Create List",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create List"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1188,7 +1444,7 @@
             "type": "string"
           },
           "due_date": {
-            "description": "Due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format",
+            "description": "Due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
@@ -1203,12 +1459,20 @@
             ]
           },
           "assignee": {
-            "description": "User ID to assign the list to. Use clickup_resolve_assignees to convert email, username, or \"me\" to user ID if needed.",
-            "type": "number"
+            "description": "User to assign the list to: user ID, email, username, or \"me\" (resolved automatically).",
+            "type": [
+              "number",
+              "string"
+            ]
           },
           "status": {
             "description": "Status of the list.",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1220,11 +1484,11 @@
       "name": "clickup_create_list_in_folder",
       "description": "Create a list in a ClickUp folder. Requires folder_id and list name. Supports content and status. If you need to get a folder ID from a folder name, use clickup_get_folder first.",
       "annotations": {
+        "title": "Create List in Folder",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create List in Folder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1245,6 +1509,11 @@
           "status": {
             "description": "Status of the list (uses folder default if not specified).",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1255,13 +1524,13 @@
     },
     {
       "name": "clickup_get_list",
-      "description": "Get list details by list_id or list_name. Returns id, name, content, space info, and configured statuses. Use to resolve list names to IDs.",
+      "description": "Get list details by list_id or list_name. Returns id, name, content, space info, configured statuses, and who can see the list. Use to resolve list names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "annotations": {
+        "title": "Get List",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get List"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1272,8 +1541,13 @@
             "type": "string"
           },
           "list_name": {
-            "description": "Name of the list to retrieve. The tool will search for a list with this name.",
+            "description": "List name as displayed in ClickUp. Matching ignores case and surrounding whitespace, preferring an exact match. If several lists share the name, the first match is returned — verify the space in the result. If not found, confirm the name with the user rather than retrying variants.",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
@@ -1282,11 +1556,11 @@
       "name": "clickup_update_list",
       "description": "Update a ClickUp list. Requires list_id + at least one update field (name/content/status). Only specified fields updated. If you need to get a list ID from a list name, use clickup_get_list first.",
       "annotations": {
+        "title": "Update List",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update List"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1301,12 +1575,17 @@
             "type": "string"
           },
           "content": {
-            "description": "New description or content for the list.",
+            "description": "New description or content for the list. Pass an empty string to clear it.",
             "type": "string"
           },
           "status": {
             "description": "New status for the list.",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1316,13 +1595,13 @@
     },
     {
       "name": "clickup_create_folder",
-      "description": "Create folder in ClickUp space. Use space_id (preferred) or space_name + folder name. Supports override_statuses for folder-specific statuses. Use clickup_create_list_in_folder to add lists after creation.",
+      "description": "Create folder in ClickUp space. Use space_id (preferred) or space_name + folder name. The folder uses its space's statuses; folder-specific statuses can't be set through the API. Use clickup_create_list_in_folder to add lists after creation.",
       "annotations": {
+        "title": "Create Folder",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Folder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1340,25 +1619,27 @@
             "description": "Name of the space to create the folder in. Use this when space_id is not available.",
             "type": "string"
           },
-          "override_statuses": {
-            "description": "Whether to override space statuses with folder-specific statuses.",
-            "type": "boolean"
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
           "name"
-        ]
+        ],
+        "additionalProperties": {}
       }
     },
     {
       "name": "clickup_get_folder",
-      "description": "Get folder details by folder_id or folder_name (+ space info). Use to resolve folder names to IDs.",
+      "description": "Get folder details by folder_id or folder_name (+ space info), and who can see the folder. Use to resolve folder names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "annotations": {
+        "title": "Get Folder",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Folder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1379,19 +1660,24 @@
           "space_name": {
             "description": "Name of the space containing the folder (required with folder_name).",
             "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
     },
     {
       "name": "clickup_update_folder",
-      "description": "Update a ClickUp folder. Requires folder_id + at least one update field (name/override_statuses). Only specified fields updated. Changes apply to all lists in folder. If you need to get a folder ID from a folder name, use clickup_get_folder first.",
+      "description": "Update a ClickUp folder. Requires folder_id + name, the only field that can be updated; folder statuses can't be changed through the API. If you need to get a folder ID from a folder name, use clickup_get_folder first.",
       "annotations": {
+        "title": "Update Folder",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update Folder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1405,25 +1691,27 @@
             "description": "New name for the folder.",
             "type": "string"
           },
-          "override_statuses": {
-            "description": "Whether to override space statuses with folder-specific statuses.",
-            "type": "boolean"
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
           "folder_id"
-        ]
+        ],
+        "additionalProperties": {}
       }
     },
     {
       "name": "clickup_add_tag_to_task",
-      "description": "Add existing tag to task. Tag must exist in space. Note: Will fail if tag doesn't exist.",
+      "description": "Add existing tag to task. Tag must exist in space. Note: Will fail if tag doesn't exist; create it first with clickup_create_space_tag.",
       "annotations": {
+        "title": "Add Tag to Task",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Add Tag to Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1436,6 +1724,11 @@
           "tag_name": {
             "type": "string",
             "description": "Name of the tag to add to the task. The tag must already exist in the space."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1446,13 +1739,13 @@
     },
     {
       "name": "clickup_remove_tag_from_task",
-      "description": "Remove tag from task. Only removes tag-task association, tag remains in space.",
+      "description": "Remove tag from task. The tag name is matched ignoring case. Only removes tag-task association, tag remains in space.",
       "annotations": {
+        "title": "Remove Tag from Task",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Remove Tag from Task"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1465,6 +1758,11 @@
           "tag_name": {
             "type": "string",
             "description": "Name of the tag to remove from the task."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1477,11 +1775,11 @@
       "name": "clickup_add_task_dependency",
       "description": "Set a directional dependency where one task blocks the other. Use 'waiting_on' when task_id cannot start until depends_on is done, or 'blocking' when task_id is blocking depends_on. For non-blocking associations, use add_task_link instead.",
       "annotations": {
+        "title": "Add Task Dependency",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Add Task Dependency"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1502,6 +1800,11 @@
               "blocking"
             ],
             "description": "Type of dependency to add: 'waiting_on' or 'blocking'."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1515,11 +1818,11 @@
       "name": "clickup_remove_task_dependency",
       "description": "Remove a dependency between two tasks.",
       "annotations": {
+        "title": "Remove Task Dependency",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Remove Task Dependency"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1540,6 +1843,11 @@
               "blocking"
             ],
             "description": "Type of dependency to remove: 'waiting_on' or 'blocking'."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1553,11 +1861,11 @@
       "name": "clickup_add_task_link",
       "description": "Link two tasks together. Creates a bidirectional association with no ordering or blocking. For blocking/dependency relationships, use add_task_dependency instead.",
       "annotations": {
+        "title": "Add Task Link",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Add Task Link"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1570,6 +1878,11 @@
           "links_to": {
             "type": "string",
             "description": "ID of the task to link to. Works with regular and custom IDs."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1582,11 +1895,11 @@
       "name": "clickup_remove_task_link",
       "description": "Remove a link between two tasks.",
       "annotations": {
+        "title": "Remove Task Link",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Remove Task Link"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1599,6 +1912,11 @@
           "links_to": {
             "type": "string",
             "description": "ID of the task that was linked to. Works with both regular task IDs and custom IDs (like 'DEV-1234')."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1611,11 +1929,11 @@
       "name": "clickup_merge_tasks",
       "description": "Merge one or more source tasks into a target task. The target task survives and absorbs content from the source tasks, which are consumed. Destination field values take precedence on conflicts. Works with both regular task IDs and custom IDs (like 'DEV-1234').",
       "annotations": {
+        "title": "Merge Tasks",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Merge Tasks"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1632,6 +1950,11 @@
               "type": "string"
             },
             "description": "Array of task IDs to merge into the target task. These tasks will be consumed/deleted after merging. Works with both regular task IDs and custom IDs (like 'DEV-1234')."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1644,27 +1967,33 @@
       "name": "clickup_get_workspace_members",
       "description": "List all members in the workspace. Most tools resolve assignees automatically — use only when you need the full member list.",
       "annotations": {
+        "title": "Get Workspace Members",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Workspace Members"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {}
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
       }
     },
     {
       "name": "clickup_find_member_by_name",
-      "description": "Get a member in the ClickUp workspace by name or email. Returns the member object if found, or null if not found.",
+      "description": "Find a member of the ClickUp workspace by email, username or display name (case-insensitive). Returns the member in member, or null when nobody matches. When more than one member matches, none is picked: member is null and matches lists them all. AI agents are not workspace members.",
       "annotations": {
+        "title": "Find Member by Name",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Find Member by Name"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1672,7 +2001,12 @@
         "properties": {
           "name_or_email": {
             "type": "string",
-            "description": "The name or email of the member to find."
+            "description": "The email, username or display name of the member to find."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1682,13 +2016,13 @@
     },
     {
       "name": "clickup_resolve_assignees",
-      "description": "Convert names, emails, or \"me\" to numeric ClickUp user IDs. Use when you need IDs for filters (e.g., search, filter_tasks). Most task tools resolve assignees automatically.",
+      "description": "Convert \"me\", emails, usernames, display names, user IDs or AI agent names and IDs to numeric ClickUp user IDs. A user ID is checked against the workspace member list only for owners and admins, who see every member; for anyone else it passes through as given. A name shared by more than one user is never guessed: it resolves to null and message lists the candidates. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID. Only needed where a numeric ID is required, such as @mentions in comment or message text. Do not call this before passing assignees, watchers or followers to another tool — those fields resolve the same inputs directly.",
       "annotations": {
+        "title": "Resolve Assignees",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Resolve Assignees"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1699,7 +2033,12 @@
             "items": {
               "type": "string"
             },
-            "description": "Array of assignee names, emails, or \"me\" to resolve. Use \"me\" to refer to the currently authenticated user."
+            "description": "Array of \"me\", emails, usernames, display names, user IDs, or AI agent names or IDs to resolve. Use \"me\" to refer to the currently authenticated user."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1711,11 +2050,11 @@
       "name": "clickup_get_chat_channels",
       "description": "List chat channels in the workspace with pagination support.",
       "annotations": {
+        "title": "Get Chat Channels",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Chat Channels"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1728,38 +2067,57 @@
           "limit": {
             "default": 100,
             "description": "Maximum number of channels to return (1-100).",
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 100
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
     },
     {
       "name": "clickup_send_chat_message",
-      "description": "Send a message or threaded reply to a chat channel. Provide parent_message_id for threaded replies. Supports markdown and post types.",
+      "description": "Send a message or threaded reply to a chat channel, or a direct message to people. Provide parent_message_id for a threaded reply, or user_ids instead of channel_id to message people directly: it opens the direct message with them, or reuses the existing one (more than one id makes a group DM). Supports markdown and post types.",
       "annotations": {
+        "title": "Send Chat Message",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Send Chat Message"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "channel_id": {
-            "type": "string",
-            "description": "ID of the chat channel to send the message to. Ignored when parent_message_id is set — a reply's channel is derived from its parent message."
+            "description": "ID of the chat channel to send the message to. Required unless user_ids or parent_message_id is set. Ignored when parent_message_id is set: a reply's channel comes from its parent message.",
+            "type": "string"
+          },
+          "user_ids": {
+            "description": "Numeric user IDs (1-15) of the people to message directly, instead of channel_id. Get them from clickup_find_member_by_name or clickup_resolve_assignees. Opens the 1:1 or group direct message with exactly these people, or reuses the existing one. The response's channel_id is that direct message: pass it as channel_id for follow-up messages. Cannot be combined with channel_id or parent_message_id.",
+            "minItems": 1,
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
           },
           "content": {
             "type": "string",
-            "description": "Message content to send (supports markdown)."
+            "description": "Message content to send (supports markdown). To @mention a person, write [@Name](#user_mention#<user_id>) inline with their numeric user id from clickup_find_member_by_name or clickup_resolve_assignees; plain @Name text stays text and notifies nobody. A GitHub pull request URL written bare or as [url](url) shows as a live pull request chip; [title](url) stays a titled link. To attach a file, first call clickup_request_attachment_upload for this channel or thread and upload it; then reference it inline as [title](#attachment#<attachment_id>), or ![title](#attachment#<attachment_id>) to show an image. An id already uploaded elsewhere in this workspace can be referenced too, without a new upload; an upload that is never referenced is not shown anywhere. External image or file URLs are not supported: upload the file first and reference it as above."
           },
           "parent_message_id": {
             "description": "ID of the parent message to reply to. When provided, the message is sent as a threaded reply instead of a top-level channel message. Use clickup_get_chat_channel_messages to find the message ID.",
             "type": "string"
+          },
+          "send_reply_to_channel": {
+            "description": "Only with parent_message_id: also show the reply in the channel, like the app's \"Send reply outside thread\". Defaults to false (the reply stays in the thread).",
+            "type": "boolean"
           },
           "type": {
             "default": "message",
@@ -1780,7 +2138,7 @@
             ]
           },
           "assignee": {
-            "description": "User ID to assign the message to. Use clickup_resolve_assignees to convert email, username, or \"me\" to user ID if needed.",
+            "description": "User to assign the message to: user ID, email, username, or \"me\" (resolved automatically).",
             "type": "string"
           },
           "group_assignee": {
@@ -1788,7 +2146,7 @@
             "type": "string"
           },
           "followers": {
-            "description": "Array of user IDs to add as followers of the message. Use clickup_resolve_assignees to convert emails, usernames, or \"me\" to user IDs if needed.",
+            "description": "Users to add as followers of the message: user IDs, emails, usernames, or \"me\" (resolved automatically).",
             "type": "array",
             "items": {
               "type": "string"
@@ -1798,26 +2156,36 @@
             "description": "Title for the post (required if type is 'post').",
             "type": "string"
           },
-          "post_subtype_id": {
-            "description": "Subtype ID for the post (required if type is 'post').",
-            "type": "string"
+          "post_type": {
+            "description": "Kind of post (required if type is 'post'). Resolved to the workspace's post subtype.",
+            "type": "string",
+            "enum": [
+              "Update",
+              "Announcement",
+              "Idea",
+              "Discussion"
+            ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
-          "channel_id",
           "content"
         ]
       }
     },
     {
       "name": "clickup_get_chat_channel_messages",
-      "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination.",
+      "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination. Channel URLs look like /<ws>/v/cn/<channel_id> or /<ws>/chat/r/<channel_id>. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
       "annotations": {
+        "title": "Get Chat Channel Messages",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Chat Channel Messages"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1832,20 +2200,19 @@
             "type": "string"
           },
           "limit": {
-            "default": 100,
-            "description": "Maximum number of messages to return (1-100).",
-            "type": "number",
+            "description": "Maximum number of messages to return (1-100). Defaults to 100, or 25 when include_reactions is true; values above 25 are rejected together with include_reactions.",
+            "type": "integer",
             "minimum": 1,
             "maximum": 100
           },
-          "content_format": {
-            "default": "text/plain",
-            "description": "Response content format.",
+          "include_reactions": {
+            "description": "When true, attach reactions (count, user IDs, and reacted_by_me per emoji shortcode) to each returned item. Costs one extra upstream call per item, so limit must be 25 or fewer. Default false.",
+            "type": "boolean"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
             "type": "string",
-            "enum": [
-              "text/plain",
-              "text/md"
-            ]
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1855,13 +2222,13 @@
     },
     {
       "name": "clickup_get_chat_message_replies",
-      "description": "Get threaded replies for a chat message by message_id. Supports pagination.",
+      "description": "Get threaded replies for a chat message by message_id. Supports pagination. Chat thread URLs (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) end in a chat message id — pass it here, not to clickup_get_task. That id is usually the thread root but can be a reply inside the thread; when it might be a reply, call clickup_get_chat_message first and use its parent_message_id as the root. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
       "annotations": {
+        "title": "Get Chat Message Replies",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Chat Message Replies"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1876,20 +2243,19 @@
             "type": "string"
           },
           "limit": {
-            "default": 100,
-            "description": "Maximum number of replies to return (1-100).",
-            "type": "number",
+            "description": "Maximum number of replies to return (1-100). Defaults to 100, or 25 when include_reactions is true; values above 25 are rejected together with include_reactions.",
+            "type": "integer",
             "minimum": 1,
             "maximum": 100
           },
-          "content_format": {
-            "default": "text/plain",
-            "description": "Response content format.",
+          "include_reactions": {
+            "description": "When true, attach reactions (count, user IDs, and reacted_by_me per emoji shortcode) to each returned item. Costs one extra upstream call per item, so limit must be 25 or fewer. Default false.",
+            "type": "boolean"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
             "type": "string",
-            "enum": [
-              "text/plain",
-              "text/md"
-            ]
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1901,11 +2267,11 @@
       "name": "clickup_create_reminder",
       "description": "Create a personal reminder in your ClickUp workspace. Requires title and due_date (YYYY-MM-DD or YYYY-MM-DD HH:MM format, uses your timezone).",
       "annotations": {
+        "title": "Create Reminder",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Reminder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1922,7 +2288,12 @@
           "due_date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$",
-            "description": "Due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-12-31' or '2025-12-31 14:30'). Uses your user timezone."
+            "description": "Due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-12-31' or '2025-12-31 14:30'). Uses your user timezone. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock."
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -1935,11 +2306,11 @@
       "name": "clickup_search_reminders",
       "description": "Search and list your reminders. Supports filtering by type, status, completion, and since date. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format (e.g., '2025-01-01') in your timezone. Paginated via cursor.",
       "annotations": {
+        "title": "Search Reminders",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Search Reminders"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1984,9 +2355,14 @@
             "type": "string"
           },
           "since": {
-            "description": "Filter reminders updated since this date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-01-01' or '2025-01-01 09:00')",
+            "description": "Filter reminders updated since this date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-01-01' or '2025-01-01 09:00'). For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
@@ -1995,11 +2371,11 @@
       "name": "clickup_update_reminder",
       "description": "Update a reminder by reminder_id. Supports title, description, due_date (YYYY-MM-DD or YYYY-MM-DD HH:MM, e.g. '2025-12-31'), and is_completed.",
       "annotations": {
+        "title": "Update Reminder",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update Reminder"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2007,6 +2383,7 @@
         "properties": {
           "reminder_id": {
             "type": "string",
+            "pattern": "^[0-9A-Za-z]{27}$",
             "description": "The unique identifier (KSUID) of the reminder to update."
           },
           "title": {
@@ -2018,13 +2395,18 @@
             "type": "string"
           },
           "due_date": {
-            "description": "New due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-12-31' or '2025-12-31 14:30'). Uses your user timezone.",
+            "description": "New due date in YYYY-MM-DD format or date-time in YYYY-MM-DD HH:MM format (e.g., '2025-12-31' or '2025-12-31 14:30'). Uses your user timezone. For a relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time, not from your own clock.",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"
           },
           "is_completed": {
             "description": "Set to true to mark the reminder as completed, false to mark as incomplete.",
             "type": "boolean"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2064,6 +2446,11 @@
           "include_workspace": {
             "description": "If true, returns workspace-level custom fields.",
             "type": "boolean"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         }
       }
@@ -2072,11 +2459,11 @@
       "name": "clickup_create_document",
       "description": "Create a document in a ClickUp space, folder, or list. Requires name, parent info, visibility and create_page flag.",
       "annotations": {
+        "title": "Create Document",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Document"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2124,6 +2511,11 @@
           "create_page": {
             "type": "boolean",
             "description": "Whether to create an initial blank page"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2136,13 +2528,13 @@
     },
     {
       "name": "clickup_list_document_pages",
-      "description": "List page names and structure of a document (no content). Use get_document_pages to fetch full page content by page ID.",
+      "description": "List page names and structure of a document (no content), and who can see the document. Use get_document_pages to fetch full page content by page ID. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
       "annotations": {
+        "title": "List Document Pages",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "List Document Pages"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2155,6 +2547,11 @@
           "max_page_depth": {
             "description": "Maximum depth of pages to retrieve (-1 for unlimited)",
             "type": "number"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2166,11 +2563,11 @@
       "name": "clickup_get_document_pages",
       "description": "Get the full content of specific pages by page ID. Use list_document_pages first to discover available page IDs.",
       "annotations": {
+        "title": "Get Document Pages",
+        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": true,
-        "title": "Get Document Pages"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2195,6 +2592,11 @@
               "text/plain",
               "text/md"
             ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2207,11 +2609,11 @@
       "name": "clickup_create_document_page",
       "description": "Create a new page in a ClickUp document.",
       "annotations": {
+        "title": "Create Document Page",
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Create Document Page"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2245,6 +2647,11 @@
               "text/md",
               "text/plain"
             ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2258,11 +2665,11 @@
       "name": "clickup_update_document_page",
       "description": "Update a page in a ClickUp document. Use content_edit_mode to control how content is applied: append/prepend merge with the existing page server-side and preserve it exactly — no need to read the page first. The default is 'replace', which overwrites the whole page. If appended content should start on its own line, include a leading newline; if prepended content should end on its own line, include a trailing newline.",
       "annotations": {
+        "title": "Update Document Page",
+        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Update Document Page"
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2307,6 +2714,11 @@
               "text/md",
               "text/plain"
             ]
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
@@ -2316,71 +2728,133 @@
       }
     },
     {
-      "name": "clickup_merge_document",
-      "description": "Merge one ClickUp document into another. The source document's pages are folded into the target document, then the SOURCE document is permanently DELETED — this is destructive and cannot be undone. `target_doc_id` survives; `source_doc_id` is consumed.",
+      "name": "clickup_create_space_tag",
+      "description": "Create a tag in a space so it can be added to tasks with clickup_add_tag_to_task. Tags belong to a space and are shared by every task in it. If a tag with the same name already exists, nothing is changed and the existing tag is returned with created=false. A previously deleted tag with the same name is restored with its old colors; the response carries the stored colors.",
       "annotations": {
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": false,
+        "title": "Create Space Tag",
         "readOnlyHint": false,
-        "title": "Merge Document"
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-          "target_doc_id": {
+          "space_id": {
             "type": "string",
-            "description": "ID of the target document that survives the merge and receives the source's pages (e.g. 'ad-909705'). In ClickUp doc URLs, the document_id is the first ID after /docs/ or /v/dc/."
+            "description": "ID of the space to create the tag in. Use clickup_get_workspace_hierarchy to find it, or clickup_get_task (space.id) when you only know a task in that space."
           },
-          "source_doc_id": {
+          "name": {
             "type": "string",
-            "description": "ID of the source document whose pages are folded into the target. The source document is DELETED after the merge — this cannot be undone."
+            "minLength": 1,
+            "description": "Name of the tag. ClickUp stores tag names in lowercase, so matching against existing tags is case-insensitive and the returned tag carries the stored (lowercase) name."
+          },
+          "tag_bg": {
+            "description": "Tag color as #RRGGBB (e.g. \"#FF5733\"). A tag shows one color, so this is also used for tag_fg when tag_fg is omitted. Omit both colors to let ClickUp pick the default.",
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "tag_fg": {
+            "description": "Text color as #RRGGBB. Normally the same as tag_bg; used for tag_bg too when tag_bg is omitted.",
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
-          "target_doc_id",
-          "source_doc_id"
+          "space_id",
+          "name"
         ]
       }
     },
     {
-      "name": "clickup_merge_document_page",
-      "description": "Merge one document page into another. The source page's content is appended to the target page and its child pages are reparented under the target, then the SOURCE page is permanently DELETED — this is destructive and cannot be undone. By default the source page is taken from the same document as the target; set source_doc_id to merge a page from a different document in the same workspace.",
+      "name": "clickup_get_chat_message",
+      "description": "Get one chat message or thread reply by message_id, with parent_message_id (the thread root; null when the message is itself a root) and has_replies. Set include_reactions=true to include grouped reactions and reactor IDs. Use it when a chat thread URL (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) ends in an id that might be a reply: read parent_message_id, then pass the root id to clickup_get_chat_message_replies. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link.",
       "annotations": {
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false,
-        "title": "Merge Document Page"
+        "title": "Get Chat Message",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
       },
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-          "target_doc_id": {
+          "message_id": {
             "type": "string",
-            "description": "ID of the document containing the target page (e.g. 'ad-909705'). In ClickUp doc URLs, the document_id is the first ID after /docs/ or /v/dc/."
+            "description": "ID of the chat message or reply to read."
           },
-          "target_page_id": {
-            "type": "string",
-            "description": "ID of the target page that survives and receives the source page's content (e.g. 'ad-2675877'). In ClickUp doc URLs, the page_id is the second ID after /docs/ or /v/dc/."
+          "include_reactions": {
+            "description": "When true, include reactions (count, user IDs, and reacted_by_me per emoji shortcode) for this message. Costs one extra upstream call. Default false.",
+            "type": "boolean"
           },
-          "source_page_id": {
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
             "type": "string",
-            "description": "ID of the source page to merge into the target. Its content is appended to the target and its child pages are reparented, then it is DELETED — this cannot be undone."
-          },
-          "source_doc_id": {
-            "description": "ID of the document the source page lives in. Defaults to target_doc_id. Set this to merge a page from a different document in the same workspace.",
-            "type": "string",
-            "minLength": 1
+            "pattern": "^[1-9]\\d*$"
           }
         },
         "required": [
-          "target_doc_id",
-          "target_page_id",
-          "source_page_id"
+          "message_id"
         ]
+      }
+    },
+    {
+      "name": "clickup_get_space",
+      "description": "Get a space by space_id or space_name, and who can see the space. A public space can hold private folders and lists, so the space's privacy says nothing about them: read each one with clickup_get_folder or clickup_get_list. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "annotations": {
+        "title": "Get Space",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "space_id": {
+            "description": "ID of the space to retrieve.",
+            "type": "string"
+          },
+          "space_name": {
+            "description": "Name of the space to retrieve. Use when space_id is not available.",
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
+      }
+    },
+    {
+      "name": "clickup_get_user",
+      "description": "Get the authenticated user: id, username and email, plus their ClickUp account timezone, week-start day, and the current date and time in that timezone. Call this before computing any relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\") for other tools: your own clock or an assumed timezone can silently land on the wrong day for this user. Date parameters on other tools accept concrete dates only; resolve relative expressions against current_time. Assignee fields accept \"me\" directly, so no lookup is needed to act as the user.",
+      "annotations": {
+        "title": "Get User",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace ID (digits only). Only needed when you have multiple workspaces.",
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        }
       }
     }
   ]

@@ -1,0 +1,761 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "ClickUp",
+  "description_for_human": "Tasks, docs and chat in your ClickUp workspace.",
+  "contact_email": "support@clickup.com",
+  "namespace": "clickup",
+  "functions": [
+    {
+      "name": "clickup_search",
+      "description": "Search across all workspace content (tasks, docs, dashboards, attachments, whiteboards, chats, forms). Best for keyword/text matching across all content types. For filtering tasks by field values (status, priority, tags, dates), use filter_tasks instead. Supports filtering by assignees, creators, status, location, asset types, and date ranges. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format in your timezone. Results are paginated: the response includes next_cursor whenever more results exist. When next_cursor is present you MUST call search again with that value in the cursor field (repeating until next_cursor is absent) to retrieve every match — a single call is not guaranteed to be complete.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Search Workspace",
+          "body": "Allow Copilot to search workspace in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_workspace_hierarchy",
+      "description": "Get workspace hierarchy (spaces, folders, lists) with pagination and depth control. Use to browse the structure or to find a space, folder, or list whose name is unknown. When the name is known, clickup_get_list and clickup_get_folder resolve it to an id directly; task tools take ids only. Each item has private (set on the item) and effective_private (private itself or through a parent); a private folder or list can sit in a public space, so never infer an item's visibility from its space. An item without effective_private has unknown visibility: read it with clickup_get_folder or clickup_get_list. For who it is shared with, use clickup_get_space, clickup_get_folder or clickup_get_list.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Workspace Hierarchy",
+          "body": "Allow Copilot to read workspace hierarchy in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_task",
+      "description": "Create a task in a ClickUp list. Requires name and list_id — ask the user which list unless it is already established, and resolve a list name with clickup_get_list (list_name) before calling. Supports assignees and watchers (user IDs, emails, usernames, or \"me\") and task_type by name. The response has no custom_id, because custom task IDs are assigned shortly after creation: when you need the task's custom ID (e.g. 'DEV-1234' for a PR title, branch name or commit message), call clickup_get_task with the returned task_id first and use its custom_id.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Task",
+          "body": "Allow Copilot to create task in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_task",
+      "description": "Retrieve a ClickUp task by ID (supports custom IDs like 'DEV-1234'). Returns a compact summary by default — core fields are always included, large sections appear as counts only (e.g. custom_fields_count: 3, subtasks_count: 2). A field the task has no value for (due_date, priority, tags, parent and so on) is left out. subtasks_count counts closed subtasks too, so a subtask count needs no include. Use include to fetch full data for specific sections: include: [\"custom_fields\", \"description\"]. Set expand_statuses=true to list valid statuses for update_task. URL disambiguation: a bare /t/<id> or /t/<workspace>/<id> ClickUp URL is a task, but in chat thread URLs (/v/cn/<channel_id>/t/<id> or /chat/r/<channel_id>/t/<id>) the trailing id is a chat MESSAGE id — use clickup_get_chat_message_replies for those.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task",
+          "body": "Allow Copilot to read task in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_filter_tasks",
+      "description": "Retrieve tasks with combined filters (tags, lists, folders, spaces, statuses, assignees, due date range, completion date range, custom field values). Multiple values within a filter use OR logic; across filters, AND logic applies. For text/keyword search use clickup_search instead. For a saved view's tasks, pass view_id rather than rebuilding its filters. Custom field filters need field IDs from clickup_get_custom_fields. Results are paginated at about 100 tasks per call: when has_more is true you MUST call again with page set to next_page until has_more is false; a single call is not guaranteed to be complete. Assignees accept numeric user IDs, names, emails, or \"me\". Date filters use YYYY-MM-DD. For a relative date (\"today\", \"this week\", \"overdue\"), call clickup_get_user first and compute from its current_time. For a single task by ID, use clickup_get_task.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Filter Tasks",
+          "body": "Allow Copilot to filter tasks in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_update_task",
+      "description": "Update task properties. Requires task_id and at least one field to change. Supports assignees (user IDs, emails, usernames, or \"me\"), custom fields as [{id, value}], task_type by name (or 'none' to reset), parent to nest the task, and watchers: {add, rem} to add or remove watchers.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update Task",
+          "body": "Allow Copilot to update task in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_delete_task",
+      "description": "Delete a task by task_id (supports custom IDs like 'DEV-1234'). Always confirm the task_id with the user before deleting.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Delete Task",
+          "body": "Allow Copilot to delete task in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_move_task",
+      "description": "Move a root task to a new home list. Requires task_id (regular or custom ID) and a numeric list_id — resolve list names with clickup_get_list (list_name) first. Subtasks cannot be moved; move the parent instead. The task's current status must exist in the destination list; otherwise set a matching status with clickup_update_task before moving.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Move Task",
+          "body": "Allow Copilot to move task in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_add_task_to_list",
+      "description": "Add a task to an additional list (keeps current home list). Requires the Tasks in Multiple Lists ClickApp to be enabled.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Add Task to List",
+          "body": "Allow Copilot to add task to list in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_remove_task_from_list",
+      "description": "Remove a task from an additional list (cannot remove from home list). Requires the Tasks in Multiple Lists ClickApp to be enabled.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Remove Task from List",
+          "body": "Allow Copilot to remove task from list in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_get_task_comments",
+      "description": "Get task comments with reply_count per comment. Use clickup_get_threaded_comments for replies when reply_count > 0. Supports pagination via start/start_id: pass the date and id of the last comment returned. The date can be passed as returned, text or number.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task Comments",
+          "body": "Allow Copilot to read task comments in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_comment",
+      "description": "Create a comment or threaded reply on a task, list, or view. Supports Markdown (headings, bold, code blocks, tables). Use entity_type + entity_id for the target entity. Provide reply_to_id for a threaded reply.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Comment",
+          "body": "Allow Copilot to create comment in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_update_comment",
+      "description": "Edit an existing comment in place by comment_id. Replaces the comment text (supports Markdown), and can mark it resolved or reassign it. Use clickup_get_task_comments or clickup_get_threaded_comments to find the comment ID.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update Comment",
+          "body": "Allow Copilot to update comment in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_delete_comment",
+      "description": "Delete a comment by comment_id. This cannot be undone. Use clickup_get_task_comments or clickup_get_threaded_comments to find the comment ID.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Delete Comment",
+          "body": "Allow Copilot to delete comment in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_get_threaded_comments",
+      "description": "Get threaded replies for a comment by comment_id. Use clickup_get_task_comments first to find comments with reply_count > 0. Returns up to 25 replies, newest first. To get older replies, pass start = the date and start_id = the id of the oldest reply returned; the date can be passed as returned, text or number. A page with fewer than 25 replies is the last one.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Threaded Comments",
+          "body": "Allow Copilot to read threaded comments in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_attach_task_file",
+      "description": "Attach file to task. Requires task_id. File sources: 1) base64 + filename (small files under ~200KB only), 2) URL (http/https). For files on the local machine, use request_attachment_upload instead.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Attach Task File",
+          "body": "Allow Copilot to attach task file in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_request_attachment_upload",
+      "description": "Get short-lived, structured upload details (upload URL, ticket, HTTP method, and multipart field name) to attach a LOCAL file (any size) to a task, or to a chat message or thread reply; follow the returned instructions to upload it with a native HTTP client. Pass exactly one of task_id, channel_id (new message or post) or parent_message_id (thread reply). For chat, upload first, then send the message with clickup_send_chat_message referencing the file as shown in reference_hint. For small base64 payloads or web URLs on a task, use attach_task_file instead.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Request Attachment Upload",
+          "body": "Allow Copilot to request attachment upload in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_download_task_attachment",
+      "description": "Download a ClickUp task attachment (get attachment IDs from clickup_get_task with include: [\"attachments\"]). Returns a short-lived download URL plus attachment metadata. IMPORTANT: the URL is short-lived and, on workspaces with private attachments enabled, single-use — it expires within ~5 minutes. Fetch it immediately and exactly once; do not preview, HEAD-request, retry, or store it. If a download fails or the URL expired, call this tool again for a fresh URL.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Download Task Attachment",
+          "body": "Allow Copilot to download task attachment in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_start_time_tracking",
+      "description": "Start time tracking on a task. Supports description, billable status, and tags. Only one timer can be running at a time. For best results, omit extra parameters unless specifically needed.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Start Time Tracking",
+          "body": "Allow Copilot to start time tracking in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_stop_time_tracking",
+      "description": "Stop the currently running time tracker. Supports description and tags. Returns the completed time entry details.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Stop Time Tracking",
+          "body": "Allow Copilot to stop time tracking in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_add_time_entry",
+      "description": "Add a manual time entry to a task. You can provide either (start + duration) OR (start + end). The tool will calculate missing values. Requires task_id, start time, and either duration or end time. Supports description, billable flag, and tags.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Add Time Entry",
+          "body": "Allow Copilot to add time entry in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_current_time_entry",
+      "description": "Get the currently running time entry, if any. No parameters needed.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Current Time Entry",
+          "body": "Allow Copilot to read current time entry in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_time_entries",
+      "description": "Get time entries with optional filtering by task, date range, assignee, and billable status. Pass task_id to scope to a single task, or omit for workspace-wide results. IMPORTANT: without assignee, only the authenticated user's entries are returned — pass 'any' to get all users' entries, or specific user IDs (comma-separated) for targeted queries. With 'any', results come in pages of the newest entries: when next_start_id is returned, call again with start_id set to it until it is absent.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Time Entries",
+          "body": "Allow Copilot to read time entries in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_task_time_in_status",
+      "description": "Get the time a task has spent in each status. Returns the current status with elapsed time and the full status history with time spent in each status. Requires the \"Total time in Status\" ClickApp to be enabled in the workspace.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Task Time in Status",
+          "body": "Allow Copilot to read task time in status in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_bulk_tasks_time_in_status",
+      "description": "Get the time multiple tasks have spent in each status (bulk operation, up to 100 tasks). Returns a map of task IDs to their status history and current status time data. Requires the \"Total time in Status\" ClickApp to be enabled in the workspace.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Bulk Tasks Time in Status",
+          "body": "Allow Copilot to read bulk tasks time in status in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_list",
+      "description": "Create a list in a ClickUp space. Requires name and space_name or space_id. For lists in folders, use clickup_create_list_in_folder.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create List",
+          "body": "Allow Copilot to create list in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_create_list_in_folder",
+      "description": "Create a list in a ClickUp folder. Requires folder_id and list name. Supports content and status. If you need to get a folder ID from a folder name, use clickup_get_folder first.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create List in Folder",
+          "body": "Allow Copilot to create list in folder in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_list",
+      "description": "Get list details by list_id or list_name. Returns id, name, content, space info, configured statuses, and who can see the list. Use to resolve list names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get List",
+          "body": "Allow Copilot to read list in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_update_list",
+      "description": "Update a ClickUp list. Requires list_id + at least one update field (name/content/status). Only specified fields updated. If you need to get a list ID from a list name, use clickup_get_list first.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update List",
+          "body": "Allow Copilot to update list in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_create_folder",
+      "description": "Create folder in ClickUp space. Use space_id (preferred) or space_name + folder name. The folder uses its space's statuses; folder-specific statuses can't be set through the API. Use clickup_create_list_in_folder to add lists after creation.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Folder",
+          "body": "Allow Copilot to create folder in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_folder",
+      "description": "Get folder details by folder_id or folder_name (+ space info), and who can see the folder. Use to resolve folder names to IDs. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Folder",
+          "body": "Allow Copilot to read folder in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_update_folder",
+      "description": "Update a ClickUp folder. Requires folder_id + name, the only field that can be updated; folder statuses can't be changed through the API. If you need to get a folder ID from a folder name, use clickup_get_folder first.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update Folder",
+          "body": "Allow Copilot to update folder in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_add_tag_to_task",
+      "description": "Add existing tag to task. Tag must exist in space. Note: Will fail if tag doesn't exist; create it first with clickup_create_space_tag.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Add Tag to Task",
+          "body": "Allow Copilot to add tag to task in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_remove_tag_from_task",
+      "description": "Remove tag from task. The tag name is matched ignoring case. Only removes tag-task association, tag remains in space.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Remove Tag from Task",
+          "body": "Allow Copilot to remove tag from task in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_add_task_dependency",
+      "description": "Set a directional dependency where one task blocks the other. Use 'waiting_on' when task_id cannot start until depends_on is done, or 'blocking' when task_id is blocking depends_on. For non-blocking associations, use add_task_link instead.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Add Task Dependency",
+          "body": "Allow Copilot to add task dependency in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_remove_task_dependency",
+      "description": "Remove a dependency between two tasks.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Remove Task Dependency",
+          "body": "Allow Copilot to remove task dependency in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_add_task_link",
+      "description": "Link two tasks together. Creates a bidirectional association with no ordering or blocking. For blocking/dependency relationships, use add_task_dependency instead.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Add Task Link",
+          "body": "Allow Copilot to add task link in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_remove_task_link",
+      "description": "Remove a link between two tasks.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Remove Task Link",
+          "body": "Allow Copilot to remove task link in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_merge_tasks",
+      "description": "Merge one or more source tasks into a target task. The target task survives and absorbs content from the source tasks, which are consumed. Destination field values take precedence on conflicts. Works with both regular task IDs and custom IDs (like 'DEV-1234').",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Merge Tasks",
+          "body": "Allow Copilot to merge tasks in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_get_workspace_members",
+      "description": "List all members in the workspace. Most tools resolve assignees automatically — use only when you need the full member list.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Workspace Members",
+          "body": "Allow Copilot to read workspace members in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_find_member_by_name",
+      "description": "Find a member of the ClickUp workspace by email, username or display name (case-insensitive). Returns the member in member, or null when nobody matches. When more than one member matches, none is picked: member is null and matches lists them all. AI agents are not workspace members.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Find Member by Name",
+          "body": "Allow Copilot to find member by name in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_resolve_assignees",
+      "description": "Convert \"me\", emails, usernames, display names, user IDs or AI agent names and IDs to numeric ClickUp user IDs. A user ID is checked against the workspace member list only for owners and admins, who see every member; for anyone else it passes through as given. A name shared by more than one user is never guessed: it resolves to null and message lists the candidates. A name a member has resolves to that member; to pick an AI agent with the same name, use its ID. Only needed where a numeric ID is required, such as @mentions in comment or message text. Do not call this before passing assignees, watchers or followers to another tool — those fields resolve the same inputs directly.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Resolve Assignees",
+          "body": "Allow Copilot to resolve assignees in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_chat_channels",
+      "description": "List chat channels in the workspace with pagination support.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Channels",
+          "body": "Allow Copilot to read chat channels in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_send_chat_message",
+      "description": "Send a message or threaded reply to a chat channel, or a direct message to people. Provide parent_message_id for a threaded reply, or user_ids instead of channel_id to message people directly: it opens the direct message with them, or reuses the existing one (more than one id makes a group DM). Supports markdown and post types.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Send Chat Message",
+          "body": "Allow Copilot to send chat message in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_chat_channel_messages",
+      "description": "Get messages for a chat channel. Messages with has_replies=true have threads fetchable via clickup_get_chat_message_replies. Supports pagination. Channel URLs look like /<ws>/v/cn/<channel_id> or /<ws>/chat/r/<channel_id>. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Channel Messages",
+          "body": "Allow Copilot to read chat channel messages in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_chat_message_replies",
+      "description": "Get threaded replies for a chat message by message_id. Supports pagination. Chat thread URLs (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) end in a chat message id — pass it here, not to clickup_get_task. That id is usually the thread root but can be a reply inside the thread; when it might be a reply, call clickup_get_chat_message first and use its parent_message_id as the root. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link. Set include_reactions to true to see who reacted (limit must be 25 or fewer).",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Message Replies",
+          "body": "Allow Copilot to read chat message replies in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_reminder",
+      "description": "Create a personal reminder in your ClickUp workspace. Requires title and due_date (YYYY-MM-DD or YYYY-MM-DD HH:MM format, uses your timezone).",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Reminder",
+          "body": "Allow Copilot to create reminder in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_search_reminders",
+      "description": "Search and list your reminders. Supports filtering by type, status, completion, and since date. Date filters use YYYY-MM-DD or YYYY-MM-DD HH:MM format (e.g., '2025-01-01') in your timezone. Paginated via cursor.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Search Reminders",
+          "body": "Allow Copilot to search reminders in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_update_reminder",
+      "description": "Update a reminder by reminder_id. Supports title, description, due_date (YYYY-MM-DD or YYYY-MM-DD HH:MM, e.g. '2025-12-31'), and is_completed.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update Reminder",
+          "body": "Allow Copilot to update reminder in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_custom_fields",
+      "description": "Get custom field definitions at any hierarchy level (list, folder, space, or workspace). Returns field IDs, types, and options for dropdowns/labels. Use this to discover available custom fields before setting values on tasks. Multiple scopes can be queried in a single call.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Custom Fields",
+          "body": "Allow Copilot to read custom fields in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_document",
+      "description": "Create a document in a ClickUp space, folder, or list. Requires name, parent info, visibility and create_page flag.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Document",
+          "body": "Allow Copilot to create document in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_list_document_pages",
+      "description": "List page names and structure of a document (no content), and who can see the document. Use get_document_pages to fetch full page content by page ID. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: List Document Pages",
+          "body": "Allow Copilot to list document pages in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_document_pages",
+      "description": "Get the full content of specific pages by page ID. Use list_document_pages first to discover available page IDs.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Document Pages",
+          "body": "Allow Copilot to read document pages in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_create_document_page",
+      "description": "Create a new page in a ClickUp document.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Document Page",
+          "body": "Allow Copilot to create document page in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_update_document_page",
+      "description": "Update a page in a ClickUp document. Use content_edit_mode to control how content is applied: append/prepend merge with the existing page server-side and preserve it exactly — no need to read the page first. The default is 'replace', which overwrites the whole page. If appended content should start on its own line, include a leading newline; if prepended content should end on its own line, include a trailing newline.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Update Document Page",
+          "body": "Allow Copilot to update document page in ClickUp? This changes or removes existing data."
+        }
+      }
+    },
+    {
+      "name": "clickup_create_space_tag",
+      "description": "Create a tag in a space so it can be added to tasks with clickup_add_tag_to_task. Tags belong to a space and are shared by every task in it. If a tag with the same name already exists, nothing is changed and the existing tag is returned with created=false. A previously deleted tag with the same name is restored with its old colors; the response carries the stored colors.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Create Space Tag",
+          "body": "Allow Copilot to create space tag in ClickUp?"
+        }
+      }
+    },
+    {
+      "name": "clickup_get_chat_message",
+      "description": "Get one chat message or thread reply by message_id, with parent_message_id (the thread root; null when the message is itself a root) and has_replies. Set include_reactions=true to include grouped reactions and reactor IDs. Use it when a chat thread URL (/<ws>/v/cn/<channel_id>/t/<id> or /<ws>/chat/r/<channel_id>/t/<id>) ends in an id that might be a reply: read parent_message_id, then pass the root id to clickup_get_chat_message_replies. Attachments come back as Markdown links. On workspaces with private attachments the links are short-lived (about 5 minutes) and single-use: download each once, immediately, and re-read the message for a fresh link.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Chat Message",
+          "body": "Allow Copilot to read chat message in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_space",
+      "description": "Get a space by space_id or space_name, and who can see the space. A public space can hold private folders and lists, so the space's privacy says nothing about them: read each one with clickup_get_folder or clickup_get_list. Read who can see it from privacy.effective_private and privacy.shared_with, never from the parent space or folder: a private folder or list can sit in a public space.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get Space",
+          "body": "Allow Copilot to read space in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    },
+    {
+      "name": "clickup_get_user",
+      "description": "Get the authenticated user: id, username and email, plus their ClickUp account timezone, week-start day, and the current date and time in that timezone. Call this before computing any relative date (\"today\", \"tomorrow\", \"this week\", \"overdue\") for other tools: your own clock or an assumed timezone can silently land on the wrong day for this user. Date parameters on other tools accept concrete dates only; resolve relative expressions against current_time. Assignee fields accept \"me\" directly, so no lookup is needed to act as the user.",
+      "capabilities": {
+        "confirmation": {
+          "type": "AdaptiveCard",
+          "title": "ClickUp: Get User",
+          "body": "Allow Copilot to read user in ClickUp?",
+          "isNonConsequential": true
+        }
+      }
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "spec": {
+        "url": "https://mcp.clickup.com/mcp",
+        "mcp_tool_description": {
+          "file": "tools/clickup-tools.json"
+        }
+      },
+      "run_for_functions": [
+        "clickup_search",
+        "clickup_get_workspace_hierarchy",
+        "clickup_create_task",
+        "clickup_get_task",
+        "clickup_filter_tasks",
+        "clickup_update_task",
+        "clickup_delete_task",
+        "clickup_move_task",
+        "clickup_add_task_to_list",
+        "clickup_remove_task_from_list",
+        "clickup_get_task_comments",
+        "clickup_create_comment",
+        "clickup_update_comment",
+        "clickup_delete_comment",
+        "clickup_get_threaded_comments",
+        "clickup_attach_task_file",
+        "clickup_request_attachment_upload",
+        "clickup_download_task_attachment",
+        "clickup_start_time_tracking",
+        "clickup_stop_time_tracking",
+        "clickup_add_time_entry",
+        "clickup_get_current_time_entry",
+        "clickup_get_time_entries",
+        "clickup_get_task_time_in_status",
+        "clickup_get_bulk_tasks_time_in_status",
+        "clickup_create_list",
+        "clickup_create_list_in_folder",
+        "clickup_get_list",
+        "clickup_update_list",
+        "clickup_create_folder",
+        "clickup_get_folder",
+        "clickup_update_folder",
+        "clickup_add_tag_to_task",
+        "clickup_remove_tag_from_task",
+        "clickup_add_task_dependency",
+        "clickup_remove_task_dependency",
+        "clickup_add_task_link",
+        "clickup_remove_task_link",
+        "clickup_merge_tasks",
+        "clickup_get_workspace_members",
+        "clickup_find_member_by_name",
+        "clickup_resolve_assignees",
+        "clickup_get_chat_channels",
+        "clickup_send_chat_message",
+        "clickup_get_chat_channel_messages",
+        "clickup_get_chat_message_replies",
+        "clickup_create_reminder",
+        "clickup_search_reminders",
+        "clickup_update_reminder",
+        "clickup_get_custom_fields",
+        "clickup_create_document",
+        "clickup_list_document_pages",
+        "clickup_get_document_pages",
+        "clickup_create_document_page",
+        "clickup_update_document_page",
+        "clickup_create_space_tag",
+        "clickup_get_chat_message",
+        "clickup_get_space",
+        "clickup_get_user"
+      ],
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "MGRmMDYzYzgtZjMyZS00YzA0LWJkZTMtMWZkMTMwODg2NWM2IyMzMjZiZmY3Mi04NmQ3LTQzMDAtYjVmOS01NzEwMDcxYWJhODk="
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json",
+  "version": "v1.9",
+  "name": "ClickUp",
+  "description": "Work with ClickUp tasks, docs and chat from Microsoft 365 Copilot Chat.",
+  "instructions": "You help the user work with their ClickUp workspace. Use the ClickUp actions to search, read, create and update tasks, docs and chat messages. Always use the ClickUp actions for questions about ClickUp; never invent task data.",
+  "conversation_starters": [
+    {
+      "title": "My tasks",
+      "text": "Show my open ClickUp tasks due this week."
+    }
+  ],
+  "actions": [
+    {
+      "id": "clickup",
+      "file": "ai-plugin.json"
+    }
+  ]
+}
